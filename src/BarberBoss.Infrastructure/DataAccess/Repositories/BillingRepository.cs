@@ -1,4 +1,6 @@
-﻿using BarberBoss.Domain.Entities;
+using BarberBoss.Domain.Entities;
+using BarberBoss.Domain.Enums;
+using BarberBoss.Domain.Repositories;
 using BarberBoss.Domain.Repositories.Billings;
 using Microsoft.EntityFrameworkCore;
 
@@ -37,6 +39,60 @@ internal class BillingRepository
     public async Task<List<Billing>> GetAll()
     {
         return await _dbContext.Billing.AsNoTracking().ToListAsync();
+    }
+
+    public async Task<PagedResult<Billing>> Filter(BillingFilter filter)
+    {
+        var query = ApplyFilters(_dbContext.Billing.AsNoTracking(), filter);
+
+        // Total antes de paginar, para o cliente saber quantas páginas existem
+        var totalItems = await query.CountAsync();
+
+        // Paginação
+        var items = await ApplyOrdering(query, filter)
+            .Skip((filter.Page - 1) * filter.PageSize)
+            .Take(filter.PageSize)
+            .ToListAsync();
+
+        return new PagedResult<Billing>
+        {
+            Items = items,
+            TotalItems = totalItems
+        };
+    }
+
+    // Filtros: cada um só entra na consulta se foi informado
+    private static IQueryable<Billing> ApplyFilters(IQueryable<Billing> query, BillingFilter filter)
+    {
+        return query
+            .WhereIf(filter.StartDate.HasValue, billing => billing.Date >= filter.StartDate!.Value)
+            .WhereIf(filter.EndDate.HasValue, billing => billing.Date <= filter.EndDate!.Value)
+            .WhereIf(!string.IsNullOrWhiteSpace(filter.BarberName), billing => billing.BarberName.Contains(filter.BarberName!))
+            .WhereIf(!string.IsNullOrWhiteSpace(filter.ClientName), billing => billing.ClientName != null && billing.ClientName.Contains(filter.ClientName!))
+            .WhereIf(!string.IsNullOrWhiteSpace(filter.ServiceName), billing => billing.ServiceName.Contains(filter.ServiceName!))
+            .WhereIf(filter.PaymentMethod.HasValue, billing => billing.PaymentMethod == filter.PaymentMethod!.Value)
+            .WhereIf(filter.Status.HasValue, billing => billing.Status == filter.Status!.Value)
+            .WhereIf(filter.MinAmount.HasValue, billing => billing.Amount >= filter.MinAmount!.Value)
+            .WhereIf(filter.MaxAmount.HasValue, billing => billing.Amount <= filter.MaxAmount!.Value);
+    }
+
+    // Ordenação (o Id desempata, para a paginação não repetir nem pular registros)
+    private static IQueryable<Billing> ApplyOrdering(IQueryable<Billing> query, BillingFilter filter)
+    {
+        var descending = filter.Direction == SortDirection.Desc;
+
+        var ordered = filter.OrderBy switch
+        {
+            BillingOrderBy.Amount => query.OrderByDirection(b => b.Amount, descending),
+            BillingOrderBy.BarberName => query.OrderByDirection(b => b.BarberName, descending),
+            BillingOrderBy.ServiceName => query.OrderByDirection(b => b.ServiceName, descending),
+            BillingOrderBy.CreatedAt => query.OrderByDirection(b => b.CreatedAt, descending),
+            _ => query.OrderByDirection(b => b.Date, descending),
+        };
+
+        return descending
+            ? ordered.ThenByDescending(b => b.Id)
+            : ordered.ThenBy(b => b.Id);
     }
 
     // Corrigido para retornar Billing?

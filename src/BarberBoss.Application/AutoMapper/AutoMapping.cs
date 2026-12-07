@@ -1,7 +1,8 @@
-﻿using AutoMapper;
+using AutoMapper;
 using BarberBoss.Communication.Requests;
 using BarberBoss.Communication.Responses;
 using BarberBoss.Domain.Entities;
+using BarberBoss.Domain.Repositories.Billings;
 
 namespace BarberBoss.Application.AutoMapper;
 public class AutoMapping : Profile
@@ -16,6 +17,7 @@ public class AutoMapping : Profile
     private void RequestToEntity()
     {
         CreateMap<RequestBillingJson, Billing>();
+        CreateMap<RequestBillingFilterJson, BillingFilter>();
     }
 
     private void EntityToResponse()

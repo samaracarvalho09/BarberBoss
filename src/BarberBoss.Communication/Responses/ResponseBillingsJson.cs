@@ -3,4 +3,8 @@ namespace BarberBoss.Communication.Responses;
 public class ResponseBillingsJson
 {
     public List<ResponseShortBillingJson> Billings { get; set; } = [];
+    public int Page { get; set; }
+    public int PageSize { get; set; }
+    public int TotalItems { get; set; }
+    public int TotalPages { get; set; }
 }
