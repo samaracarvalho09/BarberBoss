@@ -24,7 +24,7 @@ public static class DependencyInjectionExtension
     {
         services.AddScoped<IUnitOfWork, UnitOfWork>();
         services.AddScoped<IBillingReadOnlyRepository, BillingRepository>();
-        // services.AddScoped<IBillingWriteOnlyRepository, BillingRepository>();
+        services.AddScoped<IBillingWriteOnlyRepository, BillingRepository>();
         // services.AddScoped<IBillingUpdateOnlyRepository, BillingRepository>();
 
     }

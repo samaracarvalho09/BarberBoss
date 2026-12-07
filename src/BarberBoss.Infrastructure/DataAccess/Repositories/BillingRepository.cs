@@ -5,8 +5,8 @@ using Microsoft.EntityFrameworkCore;
 namespace BarberBoss.Infrastructure.DataAccess.Repositories;
 
 internal class BillingRepository
- : IBillingReadOnlyRepository 
-// IBillingWriteOnlyRepository, IBillingUpdateOnlyRepository
+ : IBillingReadOnlyRepository, IBillingWriteOnlyRepository
+// IBillingUpdateOnlyRepository
 {
     private readonly BarberBossDbContext _dbContext;
     
