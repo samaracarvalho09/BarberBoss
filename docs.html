@@ -1,0 +1,360 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Estrutura do BarberBoss</title>
+<style>
+  :root {
+    --bg: #f7f6f3; --surface: #ffffff; --text: #1f2328; --muted: #5d6470;
+    --border: #e2e0da; --accent: #2f6fdb; --accent-soft: #e8f0fd;
+    --warn: #9a5b00; --warn-soft: #fdf3e2; --ok: #1d7a46; --ok-soft: #e5f5ec;
+    --code-bg: #f0eee9;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #16181c; --surface: #1e2126; --text: #e6e8eb; --muted: #9aa1ab;
+      --border: #30343b; --accent: #6ea2ff; --accent-soft: #1f2d45;
+      --warn: #f0b45a; --warn-soft: #3a2c16; --ok: #5ccf8c; --ok-soft: #163325;
+      --code-bg: #2a2e35;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #16181c; --surface: #1e2126; --text: #e6e8eb; --muted: #9aa1ab;
+    --border: #30343b; --accent: #6ea2ff; --accent-soft: #1f2d45;
+    --warn: #f0b45a; --warn-soft: #3a2c16; --ok: #5ccf8c; --ok-soft: #163325;
+    --code-bg: #2a2e35;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  main { max-width: 920px; margin: 0 auto; padding: 40px 16px 80px; }
+  h1 { font-size: 2rem; margin: 0 0 4px; }
+  h2 { font-size: 1.4rem; margin: 48px 0 12px; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
+  h3 { font-size: 1.05rem; margin: 0 0 6px; }
+  p.lead { color: var(--muted); margin: 0 0 24px; }
+  code { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size: .88em;
+         background: var(--code-bg); padding: 1px 5px; border-radius: 4px; }
+  nav { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 8px; }
+  nav a { color: var(--accent); background: var(--accent-soft); text-decoration: none;
+          padding: 4px 10px; border-radius: 999px; font-size: .9rem; }
+  .project-head { background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+                  padding: 16px 18px; margin-bottom: 14px; }
+  .project-head p { margin: 4px 0; }
+  .refs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .tag { font-size: .8rem; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--border); color: var(--muted); }
+  .tag.proj { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+  .tag.pkg { background: var(--ok-soft); color: var(--ok); border-color: transparent; }
+  .file { background: var(--surface); border: 1px solid var(--border); border-left: 4px solid var(--accent);
+          border-radius: 8px; padding: 14px 16px; margin: 10px 0; }
+  .file h3 code { background: none; padding: 0; font-size: 1rem; }
+  .file dl { margin: 8px 0 0; display: grid; grid-template-columns: 130px 1fr; gap: 4px 12px; }
+  .file dt { color: var(--muted); font-size: .88rem; font-weight: 600; }
+  .file dd { margin: 0; }
+  .file dd.without { color: var(--warn); }
+  .empty { border-left-color: var(--border); color: var(--muted); }
+  .note { background: var(--warn-soft); border-radius: 8px; padding: 12px 16px; margin: 10px 0; }
+  .note strong { color: var(--warn); }
+  .diagram { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
+  .diagram svg { width: 100%; height: auto; display: block; }
+  .diagram .box { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.5; }
+  .diagram .lbl { fill: var(--text); font: 600 14px system-ui, sans-serif; text-anchor: middle; }
+  .diagram .sub { fill: var(--muted); font: 11px system-ui, sans-serif; text-anchor: middle; }
+  .diagram .edge { stroke: var(--muted); stroke-width: 1.5; fill: none; marker-end: url(#arrow); }
+  .diagram .arrowhead { fill: var(--muted); }
+  .caption { color: var(--muted); font-size: .9rem; margin-top: 8px; }
+  table { width: 100%; border-collapse: collapse; background: var(--surface); border: 1px solid var(--border);
+          border-radius: 8px; overflow: hidden; font-size: .95rem; }
+  th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { color: var(--muted); font-size: .85rem; }
+  .table-wrap { overflow-x: auto; }
+  @media (max-width: 600px) {
+    .file dl { grid-template-columns: 1fr; }
+    .file dt { margin-top: 6px; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>Estrutura do BarberBoss</h1>
+  <p class="lead">O que cada arquivo faz, quem depende dele e o que quebra se ele não existir. Estado do repositório no commit <code>7a46858</code>.</p>
+
+  <nav>
+    <a href="#visao">Visão geral</a>
+    <a href="#raiz">Raiz</a>
+    <a href="#api">Api</a>
+    <a href="#application">Application</a>
+    <a href="#communication">Communication</a>
+    <a href="#domain">Domain</a>
+    <a href="#infrastructure">Infrastructure</a>
+    <a href="#atencao">Pontos de atenção</a>
+  </nav>
+
+  <!-- ===================== VISÃO GERAL ===================== -->
+  <h2 id="visao">Visão geral das camadas</h2>
+  <p>A solução segue uma arquitetura em camadas. Cada seta significa <em>"referencia o projeto"</em> (um <code>&lt;ProjectReference&gt;</code> no <code>.csproj</code>): o projeto de origem consegue usar as classes do projeto de destino, mas não o contrário.</p>
+
+  <div class="diagram">
+    <svg viewBox="0 0 640 300" role="img" aria-label="Diagrama de referências entre projetos">
+      <defs>
+        <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path class="arrowhead" d="M0,0 L10,5 L0,10 z"/>
+        </marker>
+      </defs>
+      <path class="edge" d="M300,64 L140,128"/>
+      <path class="edge" d="M320,64 L320,128"/>
+      <path class="edge" d="M340,64 L500,128"/>
+      <path class="edge" d="M200,152 L238,152"/>
+      <path class="edge" d="M120,174 L120,262 L238,262"/>
+      <path class="edge" d="M520,174 L520,262 L402,262"/>
+
+      <rect class="box" x="240" y="20" width="160" height="44" rx="8"/>
+      <text class="lbl" x="320" y="40">Api</text>
+      <text class="sub" x="320" y="56">entrada HTTP</text>
+
+      <rect class="box" x="40" y="130" width="160" height="44" rx="8"/>
+      <text class="lbl" x="120" y="150">Application</text>
+      <text class="sub" x="120" y="166">regras / casos de uso</text>
+
+      <rect class="box" x="240" y="130" width="160" height="44" rx="8"/>
+      <text class="lbl" x="320" y="150">Communication</text>
+      <text class="sub" x="320" y="166">contratos JSON</text>
+
+      <rect class="box" x="440" y="130" width="160" height="44" rx="8"/>
+      <text class="lbl" x="520" y="150">Infrastructure</text>
+      <text class="sub" x="520" y="166">banco de dados</text>
+
+      <rect class="box" x="240" y="240" width="160" height="44" rx="8"/>
+      <text class="lbl" x="320" y="260">Domain</text>
+      <text class="sub" x="320" y="276">entidades</text>
+    </svg>
+    <p class="caption">Domain e Communication não dependem de ninguém. Api é o topo: é o único projeto executável e "enxerga" os demais.</p>
+  </div>
+
+  <div class="table-wrap" style="margin-top:16px">
+  <table>
+    <tr><th>Projeto</th><th>Referencia</th><th>É referenciado por</th><th>Pacotes NuGet</th></tr>
+    <tr><td><code>BarberBoss.Api</code></td><td>Application, Communication, Infrastructure</td><td>—</td><td>Swashbuckle.AspNetCore, Microsoft.AspNetCore.OpenApi</td></tr>
+    <tr><td><code>BarberBoss.Application</code></td><td>Domain, Communication</td><td>Api</td><td>AutoMapper</td></tr>
+    <tr><td><code>BarberBoss.Communication</code></td><td>—</td><td>Api, Application</td><td>—</td></tr>
+    <tr><td><code>BarberBoss.Domain</code></td><td>—</td><td>Application, Infrastructure</td><td>—</td></tr>
+    <tr><td><code>BarberBoss.Infrastructure</code></td><td>Domain</td><td>Api</td><td>Microsoft.EntityFrameworkCore.Design</td></tr>
+  </table>
+  </div>
+
+  <!-- ===================== RAIZ ===================== -->
+  <h2 id="raiz">Raiz do repositório</h2>
+
+  <div class="file">
+    <h3><code>BarberBoss.sln</code></h3>
+    <dl>
+      <dt>O que faz</dt><dd>Arquivo da solução. Lista os 5 projetos dentro da pasta virtual <code>src</code> para que o Visual Studio / <code>dotnet build</code> compile tudo junto.</dd>
+      <dt>Usado por</dt><dd>Visual Studio, Rider, VS Code (C# Dev Kit) e o comando <code>dotnet build</code> na raiz.</dd>
+      <dt>Sem ele</dt><dd class="without">Os projetos continuam existindo, mas não dá para abrir/compilar tudo de uma vez; seria preciso compilar cada <code>.csproj</code> separadamente.</dd>
+    </dl>
+  </div>
+
+  <div class="file">
+    <h3><code>.gitignore</code></h3>
+    <dl>
+      <dt>O que faz</dt><dd>Diz ao Git quais arquivos ignorar (modelo padrão do Visual Studio): <code>bin/</code>, <code>obj/</code>, <code>.vs/</code>, arquivos <code>*.user</code> etc.</dd>
+      <dt>Usado por</dt><dd>Git.</dd>
+      <dt>Sem ele</dt><dd class="without">Saídas de compilação e arquivos pessoais do editor seriam versionados, poluindo os commits.</dd>
+    </dl>
+  </div>
+
+  <!-- ===================== API ===================== -->
+  <h2 id="api">src/BarberBoss.Api</h2>
+  <div class="project-head">
+    <p>Projeto <strong>Web (executável)</strong>. É o ponto de entrada da aplicação: recebe as requisições HTTP e devolve respostas. É o único projeto que roda; os outros são bibliotecas que ele carrega.</p>
+    <div class="refs">
+      <span class="tag proj">→ Application</span><span class="tag proj">→ Communication</span><span class="tag proj">→ Infrastructure</span>
+      <span class="tag pkg">Swashbuckle.AspNetCore 9.0.6</span><span class="tag pkg">Microsoft.AspNetCore.OpenApi 9.0.17</span>
+    </div>
+  </div>
+
+  <div class="file">
+    <h3><code>BarberBoss.Api.csproj</code></h3>
+    <dl>
+      <dt>O que faz</dt><dd>Define o projeto como Web (<code>Microsoft.NET.Sdk.Web</code>), alvo <code>net9.0</code>, e declara os pacotes NuGet e as referências para Application, Communication e Infrastructure.</dd>
+      <dt>Usado por</dt><dd><code>BarberBoss.sln</code> e o <code>dotnet build/run</code>.</dd>
+      <dt>Sem ele</dt><dd class="without">O projeto não existe para o .NET. Sem o pacote Swashbuckle, as chamadas <code>AddSwaggerGen</code> / <code>UseSwagger</code> em <code>Program.cs</code> não compilam.</dd>
+    </dl>
+  </div>
+
+  <div class="file">
+    <h3><code>Program.cs</code></h3>
+    <dl>
+      <dt>O que faz</dt><dd>Inicializa a aplicação: registra os controllers (<code>AddControllers</code>), configura o Swagger (só em Development), ativa redirecionamento HTTPS e autorização, e mapeia as rotas dos controllers (<code>MapControllers</code>).</dd>
+      <dt>Depende de</dt><dd><code>BarberBoss.Api.csproj</code> (pacote Swashbuckle) e de <code>Properties/launchSettings.json</code> para saber o ambiente (<code>ASPNETCORE_ENVIRONMENT</code>).</dd>
+      <dt>Usado por</dt><dd>É o primeiro código executado no <code>dotnet run</code>. É ele que faz o <code>BillingController</code> ficar acessível.</dd>
+      <dt>Sem ele</dt><dd class="without">A API não sobe. Sem a linha <code>MapControllers()</code>, o <code>BillingController</code> existiria mas nenhuma rota responderia (404).</dd>
+    </dl>
+  </div>
+
+  <div class="file">
+    <h3><code>Controllers/BillingController.cs</code></h3>
+    <dl>
+      <dt>O que faz</dt><dd>Expõe a rota <code>api/Billing</code> (faturamento). <code>POST</code> → <code>Register()</code> retorna <code>"Cadastro"</code>; <code>GET</code> → <code>Get()</code> retorna <code>"Lista"</code>. Por enquanto são respostas fixas (placeholders).</dd>
+      <dt>Depende de</dt><dd><code>Program.cs</code> (<code>AddControllers</code> + <code>MapControllers</code>) para ser descoberto e roteado. No futuro deve receber <code>RequestExpenseJson</code> (Communication) e chamar um caso de uso da Application.</dd>
+      <dt>Usado por</dt><dd>Clientes HTTP, Swagger UI e o arquivo <code>.http</code>.</dd>
+      <dt>Sem ele</dt><dd class="without">A API sobe, mas não tem nenhum endpoint; o Swagger aparece vazio.</dd>
+    </dl>
+  </div>
+
+  <div class="file">
+    <h3><code>Properties/launchSettings.json</code></h3>
+    <dl>
+      <dt>O que faz</dt><dd>Perfis de execução local: <code>http</code> (porta 5026) e <code>https</code> (7058 + 5026). Define <code>ASPNETCORE_ENVIRONMENT=Development</code>.</dd>
+      <dt>Usado por</dt><dd><code>dotnet run</code> / Visual Studio. O ambiente "Development" é o que faz <code>Program.cs</code> ligar o Swagger e o que faz <code>appsettings.Development.json</code> ser carregado.</dd>
+      <dt>Sem ele</dt><dd class="without">A API roda em portas padrão e em ambiente Production: o Swagger <strong>não</strong> aparece e o <code>.http</code> aponta para uma porta errada.</dd>
+    </dl>
+  </div>
+
+  <div class="file">
+    <h3><code>appsettings.json</code></h3>
+    <dl>
+      <dt>O que faz</dt><dd>Configuração base de todos os ambientes: níveis de log e <code>AllowedHosts</code>. É onde, futuramente, ficará a connection string do banco usada pela Infrastructure.</dd>
+      <dt>Usado por</dt><dd><code>WebApplication.CreateBuilder</code> em <code>Program.cs</code> (lido automaticamente).</dd>
+      <dt>Sem ele</dt><dd class="without">A API ainda sobe com valores padrão, mas perde a configuração de log e <code>AllowedHosts</code>. Quando houver banco, sem ele a Infrastructure não terá connection string.</dd>
+    </dl>
+  </div>
+
+  <div class="file">
+    <h3><code>appsettings.Development.json</code></h3>
+    <dl>
+      <dt>O que faz</dt><dd>Sobrescreve valores do <code>appsettings.json</code> só no ambiente Development. Hoje repete a mesma configuração de log.</dd>
+      <dt>Depende de</dt><dd><code>launchSettings.json</code> definir o ambiente como Development; caso contrário, este arquivo é ignorado.</dd>
+      <dt>Sem ele</dt><dd class="without">Nada muda hoje (o conteúdo é igual ao base).</dd>
+    </dl>
+  </div>
+
+  <div class="file">
+    <h3><code>BarberBoss.Api.http</code></h3>
+    <dl>
+      <dt>O que faz</dt><dd>Requisições de teste executáveis pelo editor (VS / VS Code REST Client), usando <code>http://localhost:5026</code> de <code>launchSettings.json</code>.</dd>
+      <dt>Sem ele</dt><dd class="without">Nada quebra; é só ferramenta de teste manual.</dd>
+    </dl>
+  </div>
+
+  <!-- ===================== APPLICATION ===================== -->
+  <h2 id="application">src/BarberBoss.Application</h2>
+  <div class="project-head">
+    <p>Biblioteca de <strong>casos de uso / regras de negócio</strong>. Vai receber os dados vindos da Api (objetos da Communication), validar, converter para entidades do Domain (com AutoMapper) e coordenar a gravação.</p>
+    <div class="refs">
+      <span class="tag proj">→ Domain</span><span class="tag proj">→ Communication</span><span class="tag pkg">AutoMapper 16.2.0</span>
+    </div>
+  </div>
+
+  <div class="file">
+    <h3><code>BarberBoss.Application.csproj</code></h3>
+    <dl>
+      <dt>O que faz</dt><dd>Declara o projeto (class library, <code>net9.0</code>), o pacote AutoMapper e as referências para Domain e Communication.</dd>
+      <dt>Usado por</dt><dd><code>BarberBoss.Api.csproj</code> (referência de projeto).</dd>
+      <dt>Sem ele</dt><dd class="without">A Api não compila, pois referencia este projeto. Sem a referência para Communication, a Application não conseguirá usar <code>RequestExpenseJson</code>; sem a de Domain, não conseguirá usar as entidades.</dd>
+    </dl>
+  </div>
+  <div class="file empty">
+    <h3>(sem arquivos de código ainda)</h3>
+    <p style="margin:0">Aqui entrarão os casos de uso (ex.: <code>RegisterBillingUseCase</code>) e os perfis do AutoMapper (Request → Entidade).</p>
+  </div>
+
+  <!-- ===================== COMMUNICATION ===================== -->
+  <h2 id="communication">src/BarberBoss.Communication</h2>
+  <div class="project-head">
+    <p>Biblioteca de <strong>contratos da API</strong>: formatos de JSON que entram (Requests) e saem (Responses), mais os enums que esses formatos usam. Não depende de nenhum outro projeto.</p>
+    <div class="refs"><span class="tag">sem referências</span></div>
+  </div>
+
+  <div class="file">
+    <h3><code>BarberBoss.Communication.csproj</code></h3>
+    <dl>
+      <dt>O que faz</dt><dd>Declara o projeto (class library, <code>net9.0</code>).</dd>
+      <dt>Usado por</dt><dd><code>BarberBoss.Api.csproj</code> e <code>BarberBoss.Application.csproj</code>.</dd>
+      <dt>Sem ele</dt><dd class="without">Api e Application não compilam (ambas o referenciam).</dd>
+    </dl>
+  </div>
+
+  <div class="file">
+    <h3><code>Requests/RequestExpenseJson.cs</code></h3>
+    <dl>
+      <dt>O que faz</dt><dd>Modelo do JSON que o cliente envia para registrar um atendimento/faturamento: data, barbeiro, cliente, serviço, valor, forma de pagamento, status, observações e datas de criação/atualização.</dd>
+      <dt>Depende de</dt><dd><code>Enums/PaymentMethod.cs</code> e <code>Enums/PaymentStatus.cs</code> (tipos das propriedades <code>PaymentMethod</code> e <code>Status</code>).</dd>
+      <dt>Usado por</dt><dd>Ainda por ninguém. Deve virar o parâmetro <code>[FromBody]</code> do <code>Register()</code> no <code>BillingController</code> e a entrada do caso de uso na Application.</dd>
+      <dt>Sem ele</dt><dd class="without">O endpoint de cadastro não terá um formato definido para receber os dados.</dd>
+    </dl>
+  </div>
+
+  <div class="file">
+    <h3><code>Enums/PaymentMethod.cs</code></h3>
+    <dl>
+      <dt>O que faz</dt><dd>Formas de pagamento: <code>Cash</code>, <code>CreditCard</code>, <code>DebitCard</code>, <code>Pix</code>, <code>EletronicTransfer</code>.</dd>
+      <dt>Usado por</dt><dd><code>RequestExpenseJson.cs</code>.</dd>
+      <dt>Sem ele</dt><dd class="without"><code>RequestExpenseJson.cs</code> não compila → o projeto Communication inteiro não compila → Api e Application também não.</dd>
+    </dl>
+  </div>
+
+  <div class="file">
+    <h3><code>Enums/PaymentStatus.cs</code></h3>
+    <dl>
+      <dt>O que faz</dt><dd>Situação do pagamento: <code>Pending</code>, <code>Processing</code>, <code>Paid</code>, <code>Declined</code>, <code>Cancelled</code>, <code>Failed</code>, <code>Refunded</code>, <code>Expired</code>.</dd>
+      <dt>Usado por</dt><dd><code>RequestExpenseJson.cs</code> (propriedade <code>Status</code>).</dd>
+      <dt>Sem ele</dt><dd class="without">Mesmo efeito em cascata: <code>RequestExpenseJson.cs</code> não compila, e com ele Communication, Application e Api.</dd>
+    </dl>
+  </div>
+
+  <!-- ===================== DOMAIN ===================== -->
+  <h2 id="domain">src/BarberBoss.Domain</h2>
+  <div class="project-head">
+    <p>Biblioteca do <strong>núcleo do negócio</strong>: entidades (ex.: <code>Billing</code>) e interfaces de repositório. Não depende de nenhum projeto, para não ficar preso a banco ou a HTTP.</p>
+    <div class="refs"><span class="tag">sem referências</span></div>
+  </div>
+  <div class="file">
+    <h3><code>BarberBoss.Domain.csproj</code></h3>
+    <dl>
+      <dt>O que faz</dt><dd>Declara o projeto (class library, <code>net9.0</code>).</dd>
+      <dt>Usado por</dt><dd><code>BarberBoss.Application.csproj</code> e <code>BarberBoss.Infrastructure.csproj</code>.</dd>
+      <dt>Sem ele</dt><dd class="without">Application e Infrastructure não compilam e, por consequência, a Api também não.</dd>
+    </dl>
+  </div>
+  <div class="file empty">
+    <h3>(sem arquivos de código ainda)</h3>
+    <p style="margin:0">Aqui entrarão as entidades (ex.: <code>Entities/Billing.cs</code>) e as interfaces de repositório (ex.: <code>Repositories/IBillingRepository.cs</code>), que a Infrastructure implementa e a Application consome.</p>
+  </div>
+
+  <!-- ===================== INFRASTRUCTURE ===================== -->
+  <h2 id="infrastructure">src/BarberBoss.Infrastructure</h2>
+  <div class="project-head">
+    <p>Biblioteca de <strong>acesso a dados</strong>: <code>DbContext</code> do Entity Framework Core, migrations e implementação dos repositórios definidos no Domain.</p>
+    <div class="refs"><span class="tag proj">→ Domain</span><span class="tag pkg">Microsoft.EntityFrameworkCore.Design 9.0.14</span></div>
+  </div>
+  <div class="file">
+    <h3><code>BarberBoss.Infrastructure.csproj</code></h3>
+    <dl>
+      <dt>O que faz</dt><dd>Declara o projeto, a referência para Domain e o pacote <code>EntityFrameworkCore.Design</code> (ferramentas de design-time para gerar migrations com <code>dotnet ef</code>).</dd>
+      <dt>Usado por</dt><dd><code>BarberBoss.Api.csproj</code>.</dd>
+      <dt>Sem ele</dt><dd class="without">A Api não compila. Sem a referência para Domain, o <code>DbContext</code> não conseguirá mapear as entidades.</dd>
+    </dl>
+  </div>
+  <div class="file empty">
+    <h3>(sem arquivos de código ainda)</h3>
+    <p style="margin:0">Aqui entrarão o <code>DataAccess/BarberBossDbContext.cs</code>, os repositórios e um método de extensão (ex.: <code>AddInfrastructure</code>) chamado em <code>Program.cs</code> para registrar tudo na injeção de dependência.</p>
+  </div>
+
+  <!-- ===================== ATENÇÃO ===================== -->
+  <h2 id="atencao">Pontos de atenção encontrados</h2>
+
+  <div class="note"><strong>Namespace do controller.</strong> <code>BillingController.cs</code> usa <code>namespace BillingController.Api.Controllers</code>; o padrão do projeto seria <code>BarberBoss.Api.Controllers</code>. Funciona hoje (o ASP.NET encontra controllers pelo assembly), mas o nome do namespace igual ao da classe pode gerar conflitos de nome ao usar <code>BillingController</code> em outros lugares.</div>
+
+  <div class="note"><strong><code>.http</code> desatualizado.</strong> <code>BarberBoss.Api.http</code> chama <code>/weatherforecast/</code>, que não existe mais. A rota real é <code>/api/Billing</code>.</div>
+
+  <div class="note"><strong>Nome do request.</strong> <code>RequestExpenseJson</code> ("despesa") descreve na verdade um faturamento/atendimento, e o controller se chama <code>Billing</code>. Algo como <code>RequestBillingJson</code> deixaria a ligação mais clara.</div>
+
+  <div class="note"><strong>EF Core incompleto.</strong> A Infrastructure tem só o pacote <code>EntityFrameworkCore.Design</code> (ferramentas). Para criar um <code>DbContext</code> ainda falta o pacote do provedor do banco (ex.: <code>Pomelo.EntityFrameworkCore.MySql</code>, <code>Npgsql.EntityFrameworkCore.PostgreSQL</code> ou <code>Microsoft.EntityFrameworkCore.SqlServer</code>), que já traz o <code>Microsoft.EntityFrameworkCore</code>.</div>
+
+  <div class="note"><strong>Pacote OpenAPI sem uso.</strong> <code>Microsoft.AspNetCore.OpenApi</code> está na Api, mas o <code>Program.cs</code> usa só o Swashbuckle. Pode ser removido, ou usado com <code>AddOpenApi()</code> no lugar do Swashbuckle.</div>
+</main>
+</body>
+</html>

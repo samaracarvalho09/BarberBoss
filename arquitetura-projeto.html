@@ -1,0 +1,753 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guia BarberBoss</title>
+<style>
+  :root {
+    --bg: #f7f7f5;
+    --surface: #ffffff;
+    --surface-2: #f0efeb;
+    --text: #1f2328;
+    --muted: #5b616b;
+    --border: #dcdad3;
+    --code-bg: #f3f2ee;
+    --accent: #2f6fdb;
+
+    --api: #2f6fdb;        --api-bg: #e8f0fd;
+    --app: #1f8a5b;        --app-bg: #e5f5ed;
+    --dom: #b7791f;        --dom-bg: #fbf1e1;
+    --inf: #7a4fd0;        --inf-bg: #f0eafb;
+    --com: #0f8a96;        --com-bg: #e2f4f5;
+    --db:  #5b616b;        --db-bg:  #ecebe7;
+    --warn: #b4441f;       --warn-bg: #fbeae4;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #15171a;
+      --surface: #1d2024;
+      --surface-2: #24282d;
+      --text: #e6e8eb;
+      --muted: #a0a7b1;
+      --border: #343a41;
+      --code-bg: #24282d;
+      --accent: #7aa7f5;
+
+      --api: #7aa7f5;  --api-bg: #1c2a42;
+      --app: #5fcf9a;  --app-bg: #17322a;
+      --dom: #e3b062;  --dom-bg: #372c19;
+      --inf: #b49af0;  --inf-bg: #2b2342;
+      --com: #5ccbd5;  --com-bg: #173336;
+      --db:  #a0a7b1;  --db-bg:  #2a2e33;
+      --warn: #f08e6b; --warn-bg: #3d2219;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #15171a; --surface: #1d2024; --surface-2: #24282d; --text: #e6e8eb;
+    --muted: #a0a7b1; --border: #343a41; --code-bg: #24282d; --accent: #7aa7f5;
+    --api: #7aa7f5;  --api-bg: #1c2a42; --app: #5fcf9a;  --app-bg: #17322a;
+    --dom: #e3b062;  --dom-bg: #372c19; --inf: #b49af0;  --inf-bg: #2b2342;
+    --com: #5ccbd5;  --com-bg: #173336; --db:  #a0a7b1;  --db-bg:  #2a2e33;
+    --warn: #f08e6b; --warn-bg: #3d2219;
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 16px/1.65 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  .wrap { max-width: 920px; margin: 0 auto; padding: 32px 16px 80px; }
+  h1 { font-size: 2rem; line-height: 1.2; margin: 0 0 8px; }
+  h2 { font-size: 1.45rem; margin: 56px 0 12px; padding-top: 8px; border-top: 1px solid var(--border); }
+  h3 { font-size: 1.12rem; margin: 28px 0 8px; }
+  h4 { margin: 0 0 4px; font-size: 1rem; }
+  p, li { color: var(--text); }
+  .lead { color: var(--muted); font-size: 1.05rem; margin-top: 0; }
+  a { color: var(--accent); }
+  code, pre { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size: 0.88em; }
+  :not(pre) > code { background: var(--code-bg); padding: 1px 6px; border-radius: 4px; }
+  pre {
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    line-height: 1.5;
+  }
+  .cm { color: var(--muted); }
+
+  nav.toc {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 20px;
+    margin: 24px 0;
+  }
+  nav.toc ol { margin: 6px 0 0; padding-left: 20px; columns: 2; column-gap: 32px; }
+  nav.toc li { break-inside: avoid; }
+  @media (max-width: 640px) { nav.toc ol { columns: 1; } }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px 20px;
+    margin: 16px 0;
+  }
+  .card > :first-child { margin-top: 0; }
+  .card > :last-child { margin-bottom: 0; }
+  .meta { color: var(--muted); font-size: 0.92rem; }
+  .tip  { border-left: 4px solid var(--app); }
+  .warn { border-left: 4px solid var(--warn); background: var(--warn-bg); }
+
+  .tag {
+    display: inline-block;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    padding: 2px 8px;
+    border-radius: 999px;
+    vertical-align: middle;
+  }
+  .t-api { color: var(--api); background: var(--api-bg); }
+  .t-app { color: var(--app); background: var(--app-bg); }
+  .t-dom { color: var(--dom); background: var(--dom-bg); }
+  .t-inf { color: var(--inf); background: var(--inf-bg); }
+  .t-com { color: var(--com); background: var(--com-bg); }
+  .t-db  { color: var(--db);  background: var(--db-bg); }
+
+  /* Diagrama de camadas */
+  .layers { display: grid; gap: 10px; margin: 20px 0; }
+  .layer {
+    border-radius: 10px;
+    padding: 12px 16px;
+    border: 2px solid;
+  }
+  .layer b { display: block; }
+  .layer span { font-size: 0.92rem; color: var(--text); }
+  .l-api { border-color: var(--api); background: var(--api-bg); }
+  .l-app { border-color: var(--app); background: var(--app-bg); }
+  .l-dom { border-color: var(--dom); background: var(--dom-bg); }
+  .l-inf { border-color: var(--inf); background: var(--inf-bg); }
+  .l-com { border-color: var(--com); background: var(--com-bg); }
+  .l-api b { color: var(--api); } .l-app b { color: var(--app); }
+  .l-dom b { color: var(--dom); } .l-inf b { color: var(--inf); }
+  .l-com b { color: var(--com); }
+  .layer-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  @media (max-width: 640px) { .layer-row { grid-template-columns: 1fr; } }
+  .down { text-align: center; color: var(--muted); font-size: 0.9rem; }
+
+  table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 0.94rem; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; }
+  .table-scroll { overflow-x: auto; }
+
+  /* Fluxograma */
+  .flow { list-style: none; padding: 0; margin: 20px 0; counter-reset: step; }
+  .flow > li {
+    position: relative;
+    counter-increment: step;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 6px solid var(--c, var(--border));
+    border-radius: 10px;
+    padding: 12px 16px 12px 56px;
+    margin-bottom: 30px;
+  }
+  .flow > li::before {
+    content: counter(step);
+    position: absolute;
+    left: 14px; top: 12px;
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    display: grid; place-items: center;
+    font-weight: 700; font-size: 0.85rem;
+    color: var(--surface);
+    background: var(--c, var(--muted));
+  }
+  .flow > li:not(:last-child)::after {
+    content: "▼";
+    position: absolute;
+    left: 50%; bottom: -26px;
+    transform: translateX(-50%);
+    color: var(--muted);
+    font-size: 0.85rem;
+  }
+  .flow > li.back:not(:last-child)::after { content: "▲ volta"; }
+  .flow .file { font-size: 0.85rem; color: var(--muted); }
+  .flow p { margin: 4px 0; }
+  .flow pre { margin: 8px 0 0; }
+  .s-api { --c: var(--api); } .s-app { --c: var(--app); } .s-dom { --c: var(--dom); }
+  .s-inf { --c: var(--inf); } .s-com { --c: var(--com); } .s-db  { --c: var(--db); }
+
+  .branch {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px;
+  }
+  .branch > div { border: 1px dashed var(--border); border-radius: 8px; padding: 8px 12px; font-size: 0.92rem; }
+  @media (max-width: 640px) { .branch { grid-template-columns: 1fr; } }
+
+  dl.glossary dt { font-weight: 700; margin-top: 12px; }
+  dl.glossary dd { margin: 2px 0 0 0; color: var(--text); }
+  footer { margin-top: 64px; color: var(--muted); font-size: 0.9rem; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>Guia de arquitetura do BarberBoss</h1>
+<p class="lead">Um guia para quem está começando em .NET: o que é cada pedaço do projeto, por que ele existe e como uma requisição GET ou POST passa por todas as camadas até chegar ao banco de dados e voltar.</p>
+
+<nav class="toc">
+  <b>Conteúdo</b>
+  <ol>
+    <li><a href="#visao">A ideia central: separar responsabilidades</a></li>
+    <li><a href="#solucao">Solution, projetos e referências</a></li>
+    <li><a href="#camadas">As 5 camadas do BarberBoss</a></li>
+    <li><a href="#conceitos">Conceitos, um por um</a></li>
+    <li><a href="#startup">O que acontece quando a API liga</a></li>
+    <li><a href="#get">Fluxograma: GET /api/Billing</a></li>
+    <li><a href="#post">Fluxograma: POST /api/Billing</a></li>
+    <li><a href="#novo">Receita: criar um endpoint novo</a></li>
+    <li><a href="#atencao">Pontos de atenção no código atual</a></li>
+    <li><a href="#glossario">Glossário rápido</a></li>
+  </ol>
+</nav>
+
+<!-- ============================================================ -->
+<h2 id="visao">1. A ideia central: separar responsabilidades</h2>
+
+<p>Imagine uma barbearia de verdade:</p>
+<ul>
+  <li>A <b>recepcionista</b> atende o cliente, anota o pedido e entrega o resultado. Ela não corta cabelo.</li>
+  <li>O <b>barbeiro</b> sabe as regras do serviço: o que pode, o que não pode, a ordem das etapas.</li>
+  <li>O <b>caderno de registros</b> guarda tudo. Quem escreve nele não precisa saber cortar cabelo.</li>
+</ul>
+<p>O projeto segue a mesma lógica. Cada camada tem <b>um único trabalho</b>. Assim, se você trocar o banco de dados (MySQL por SQL Server, por exemplo), só a camada que fala com o banco muda. O resto nem percebe.</p>
+<p>Esse estilo se chama <b>Clean Architecture</b> (ou arquitetura em camadas / DDD simplificado). A regra de ouro dela é:</p>
+<div class="card tip">
+  <b>As dependências apontam para dentro.</b> O <b>Domain</b> (as regras e entidades do negócio) fica no centro e não conhece ninguém. As camadas de fora (Api, Infrastructure) conhecem o Domain, nunca o contrário.
+</div>
+
+<!-- ============================================================ -->
+<h2 id="solucao">2. Solution, projetos e referências</h2>
+
+<h3>Solution (<code>.sln</code>)</h3>
+<p>É uma "pasta lógica" que agrupa vários projetos. O <code>BarberBoss.sln</code> na raiz junta os 5 projetos para você compilar tudo de uma vez com <code>dotnet build</code>.</p>
+
+<h3>Projeto (<code>.csproj</code>)</h3>
+<p>Cada pasta em <code>src/</code> é um projeto separado, que vira uma <b>DLL</b> (biblioteca compilada) quando você compila. O <code>.csproj</code> diz:</p>
+<ul>
+  <li>a versão do .NET (<code>net9.0</code>);</li>
+  <li>quais <b>pacotes NuGet</b> o projeto usa (bibliotecas de terceiros, como AutoMapper e EF Core);</li>
+  <li>quais <b>outros projetos</b> ele pode usar (<code>ProjectReference</code>).</li>
+</ul>
+
+<h3>Por que separar em projetos e não só em pastas?</h3>
+<p>Porque o compilador <b>impede</b> que uma camada use outra que ela não referencia. Se o Domain não tem referência para a Infrastructure, é impossível usar o EF Core dentro de uma entidade, mesmo sem querer. A arquitetura é garantida pelo compilador, não só pela boa vontade.</p>
+
+<h3>Quem referencia quem no BarberBoss</h3>
+<div class="table-scroll">
+<table>
+  <tr><th>Projeto</th><th>Referencia (pode usar)</th><th>Pacotes NuGet</th></tr>
+  <tr><td><span class="tag t-api">Api</span></td><td>Application, Communication, Infrastructure</td><td>Swashbuckle (Swagger), OpenApi</td></tr>
+  <tr><td><span class="tag t-app">Application</span></td><td>Domain, Communication</td><td>AutoMapper</td></tr>
+  <tr><td><span class="tag t-inf">Infrastructure</span></td><td>Domain</td><td>EF Core Design, Pomelo (MySQL)</td></tr>
+  <tr><td><span class="tag t-dom">Domain</span></td><td><i>ninguém</i></td><td><i>nenhum</i></td></tr>
+  <tr><td><span class="tag t-com">Communication</span></td><td><i>ninguém</i></td><td><i>nenhum</i></td></tr>
+</table>
+</div>
+<p class="meta">A Api referencia a Infrastructure só para conseguir chamar <code>AddInfrastructure()</code> no <code>Program.cs</code>, que registra o banco e os repositórios. Os controllers não devem usar nada da Infrastructure diretamente.</p>
+
+<!-- ============================================================ -->
+<h2 id="camadas">3. As 5 camadas do BarberBoss</h2>
+
+<div class="layers">
+  <div class="layer l-api">
+    <b>BarberBoss.Api — a recepção</b>
+    <span>Recebe as requisições HTTP, chama o use case certo e devolve a resposta com o status code (200, 201, 204, 400...). Também é onde a aplicação é configurada e iniciada (<code>Program.cs</code>).</span>
+  </div>
+  <div class="down">▼ chama</div>
+  <div class="layer l-app">
+    <b>BarberBoss.Application — o barbeiro</b>
+    <span>Os <b>use cases</b>: cada um executa uma ação do sistema (listar faturamentos, cadastrar um faturamento...). Valida dados, converte DTO ↔ entidade com o AutoMapper e coordena os repositórios.</span>
+  </div>
+  <div class="down">▼ usa as interfaces de</div>
+  <div class="layer l-dom">
+    <b>BarberBoss.Domain — o coração do negócio</b>
+    <span><b>Entidades</b> (Billing), <b>enums</b> do negócio e as <b>interfaces</b> dos repositórios. Não sabe que existe HTTP, JSON ou MySQL.</span>
+  </div>
+  <div class="down">▲ implementa as interfaces de</div>
+  <div class="layer-row">
+    <div class="layer l-inf">
+      <b>BarberBoss.Infrastructure — o caderno</b>
+      <span>Fala com o mundo externo: banco de dados via EF Core. Contém o <code>DbContext</code>, as <b>implementações</b> dos repositórios e o Unit of Work.</span>
+    </div>
+    <div class="layer l-com">
+      <b>BarberBoss.Communication — o formulário</b>
+      <span>Os <b>DTOs</b>: o formato exato do JSON que entra (Request) e sai (Response) da API. É o "contrato" com quem consome a API.</span>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <h4>Repare no truque da seta "▲ implementa"</h4>
+  <p>A Application precisa ler o banco, mas <b>não referencia</b> a Infrastructure. Como isso funciona?</p>
+  <ol>
+    <li>O Domain declara uma <b>interface</b>: <code>IBillingReadOnlyRepository</code> ("alguém vai me dar um <code>GetAll()</code>").</li>
+    <li>A Application usa só essa interface.</li>
+    <li>A Infrastructure cria a classe real <code>BillingRepository</code>, que implementa a interface usando o EF Core.</li>
+    <li>Na inicialização, a injeção de dependência liga as duas: "quando pedirem <code>IBillingReadOnlyRepository</code>, entregue um <code>BillingRepository</code>".</li>
+  </ol>
+  <p>Isso se chama <b>Inversão de Dependência</b> (o "D" do SOLID).</p>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="conceitos">4. Conceitos, um por um</h2>
+
+<!-- Entity -->
+<h3>Entity (Entidade) <span class="tag t-dom">Domain</span></h3>
+<p><b>O que é:</b> uma classe que representa algo importante do negócio e que tem identidade própria (um <code>Id</code>). Normalmente vira uma <b>tabela</b> no banco: cada propriedade vira uma coluna, cada objeto vira uma linha.</p>
+<p><b>Pra que serve:</b> é o modelo "verdadeiro" dos dados dentro do sistema. Todas as camadas giram em torno dela.</p>
+<p class="meta">Arquivo: <code>src/BarberBoss.Domain/Entities/Billing.cs</code></p>
+<pre><code>public class Billing
+{
+    public long Id { get; set; }               <span class="cm">// chave primária</span>
+    public DateOnly Date { get; set; }
+    public string BarberName { get; set; } = string.Empty;
+    public string? ClientName { get; set; }    <span class="cm">// "?" = pode ser nulo</span>
+    public decimal Amount { get; set; }        <span class="cm">// decimal: use sempre para dinheiro</span>
+    public PaymentMethod PaymentMethod { get; set; }  <span class="cm">// enum</span>
+    public PaymentStatus Status { get; set; }         <span class="cm">// enum</span>
+    public DateTime CreatedAt { get; set; }
+    <span class="cm">// ...</span>
+}</code></pre>
+<div class="card tip"><b>Dica:</b> use <code>decimal</code> para dinheiro, nunca <code>double</code> ou <code>float</code>. Eles têm erros de arredondamento (0.1 + 0.2 ≠ 0.3).</div>
+
+<!-- Enum -->
+<h3>Enum (Enumeração) <span class="tag t-dom">Domain</span> <span class="tag t-com">Communication</span></h3>
+<p><b>O que é:</b> um tipo com uma lista <b>fechada</b> de valores possíveis, cada um com um número por trás.</p>
+<p><b>Pra que serve:</b> evitar "strings mágicas". Sem enum, alguém poderia gravar <code>"pix"</code>, <code>"PIX"</code> ou <code>"Píx"</code>. Com enum, só existem os valores definidos, e o compilador avisa se você errar.</p>
+<pre><code>public enum PaymentMethod
+{
+    Cash = 0,
+    CreditCard = 1,
+    DebitCard = 2,
+    Pix = 3,
+    EletronicTransfer = 4,
+}</code></pre>
+<p>No banco, o EF Core grava o <b>número</b> (3), não o texto ("Pix").</p>
+<div class="card">
+  <b>Por que existem dois <code>PaymentMethod</code>?</b> Um em <code>Domain/Enums</code> e outro em <code>Communication/Enums</code>. É de propósito: o Communication não referencia o Domain, então precisa da própria cópia para os DTOs. O AutoMapper converte um no outro automaticamente porque os nomes e valores são iguais. <b>Se você adicionar um valor em um, adicione no outro também.</b>
+</div>
+
+<!-- DTO -->
+<h3>DTO — Data Transfer Object <span class="tag t-com">Communication</span></h3>
+<p><b>O que é:</b> uma classe simples, só com propriedades, que define <b>o formato do JSON</b> que entra ou sai da API.</p>
+<p><b>Pra que serve:</b> separar o que o cliente vê do que existe internamente. A entidade pode ter campos que o cliente não deve mandar (<code>Id</code>, <code>CreatedAt</code>) ou não deve ver. Com DTOs, você escolhe exatamente o que entra e o que sai.</p>
+<div class="table-scroll">
+<table>
+  <tr><th>Tipo</th><th>Direção</th><th>Exemplos no projeto</th></tr>
+  <tr><td><b>Request</b></td><td>Cliente → API (corpo do POST/PUT)</td><td><code>RequestBillingJson</code></td></tr>
+  <tr><td><b>Response</b></td><td>API → Cliente</td><td><code>ResponseBillingsJson</code> (lista), <code>ResponseShortBillingJson</code> (item resumido), <code>ResponseBillingJson</code> (item completo), <code>ResponseRegisteredBillingJson</code> (retorno do cadastro)</td></tr>
+</table>
+</div>
+<p>Exemplo: a listagem não precisa de todos os campos, então usa uma versão "curta":</p>
+<pre><code>public class ResponseShortBillingJson
+{
+    public long Id { get; set; }
+    public string BarberName { get; set; } = string.Empty;
+    public decimal Amount { get; set; }
+}</code></pre>
+<p>Que vira este JSON (o .NET converte os nomes para camelCase sozinho):</p>
+<pre><code>{ "billings": [ { "id": 1, "barberName": "João", "amount": 45.00 } ] }</code></pre>
+
+<!-- Repository -->
+<h3>Repository (Repositório) <span class="tag t-dom">interface no Domain</span> <span class="tag t-inf">classe na Infrastructure</span></h3>
+<p><b>O que é:</b> uma classe que esconde <b>como</b> os dados são buscados e salvos. Quem usa só chama <code>GetAll()</code>, <code>Add()</code>, <code>GetById()</code>, sem saber se é MySQL, SQL Server ou um arquivo.</p>
+<p><b>Pra que serve:</b> isolar o banco de dados do resto. Também facilita os testes: num teste você troca o repositório real por um falso (mock), sem precisar de banco.</p>
+<p>O projeto separa as interfaces por tipo de operação (<b>Interface Segregation</b>, o "I" do SOLID):</p>
+<ul>
+  <li><code>IBillingReadOnlyRepository</code> — só leitura (<code>GetAll</code>, <code>GetById</code>, <code>FilterByMonth</code>). <b>Existe.</b></li>
+  <li><code>IBillingWriteOnlyRepository</code> — só escrita (<code>Add</code>, <code>Delete</code>). <i>Ainda não criada.</i></li>
+  <li><code>IBillingUpdateOnlyRepository</code> — para edição. <i>Ainda não criada.</i></li>
+</ul>
+<p>Assim, um use case de listagem recebe só o de leitura e não tem como apagar nada por acidente.</p>
+<pre><code><span class="cm">// Domain: o contrato</span>
+public interface IBillingReadOnlyRepository
+{
+    Task&lt;List&lt;Billing&gt;&gt; GetAll();
+}
+
+<span class="cm">// Infrastructure: a implementação real</span>
+internal class BillingRepository : IBillingReadOnlyRepository
+{
+    private readonly BarberBossDbContext _dbContext;
+    public BillingRepository(BarberBossDbContext dbContext) =&gt; _dbContext = dbContext;
+
+    public async Task&lt;List&lt;Billing&gt;&gt; GetAll()
+        =&gt; await _dbContext.Billing.AsNoTracking().ToListAsync();
+}</code></pre>
+<p class="meta"><code>internal</code> = a classe só é visível dentro do próprio projeto. Ninguém de fora consegue dar <code>new BillingRepository()</code>; todos são obrigados a usar a interface.</p>
+
+<!-- Unit of Work -->
+<h3>Unit of Work <span class="tag t-dom">interface no Domain</span> <span class="tag t-inf">classe na Infrastructure</span></h3>
+<p><b>O que é:</b> o objeto responsável por <b>confirmar</b> (salvar de verdade) as alterações no banco, com um único método: <code>Commit()</code>.</p>
+<p><b>Pra que serve:</b> no EF Core, <code>Add()</code> e <code>Remove()</code> só <i>marcam</i> mudanças na memória. Nada vai para o banco até alguém chamar <code>SaveChangesAsync()</code>. O Unit of Work centraliza essa chamada: o use case faz várias operações e, no final, chama <code>Commit()</code> uma vez. Ou tudo é salvo, ou nada é (transação).</p>
+<pre><code>internal class UnitOfWork : IUnitOfWork
+{
+    public async Task Commit() =&gt; await _dbContext.SaveChangesAsync();
+}</code></pre>
+
+<!-- DbContext -->
+<h3>DbContext e DbSet (Entity Framework Core) <span class="tag t-inf">Infrastructure</span></h3>
+<p><b>O que é:</b> o <b>EF Core</b> é um <b>ORM</b> (Object-Relational Mapper): ele traduz código C# em SQL. O <code>DbContext</code> é a "sessão" com o banco, e cada <code>DbSet&lt;T&gt;</code> representa uma tabela.</p>
+<pre><code>internal class BarberBossDbContext : DbContext
+{
+    public DbSet&lt;Billing&gt; Billing { get; set; }   <span class="cm">// tabela "Billing"</span>
+}
+
+<span class="cm">// Este C#...</span>
+_dbContext.Billing.Where(b =&gt; b.Amount &gt; 50).ToListAsync();
+<span class="cm">// ...vira este SQL:  SELECT * FROM Billing WHERE Amount &gt; 50</span></code></pre>
+<p><code>AsNoTracking()</code> avisa o EF que você só vai <b>ler</b> os dados, então ele não precisa vigiar mudanças. Fica mais rápido. Use em consultas de leitura.</p>
+<p>O pacote <b>Pomelo.EntityFrameworkCore.MySql</b> é o "tradutor" específico do MySQL.</p>
+
+<!-- Use Case -->
+<h3>Use Case (Caso de Uso) <span class="tag t-app">Application</span></h3>
+<p><b>O que é:</b> uma classe para <b>uma única ação</b> do sistema, com um método <code>Execute()</code>. Ex.: <code>GetAllBillingUseCase</code>, futuramente <code>RegisterBillingUseCase</code>, <code>DeleteBillingUseCase</code>...</p>
+<p><b>Pra que serve:</b> é onde mora a lógica da ação: validar a entrada, aplicar regras de negócio, chamar repositórios, converter os dados. O controller fica "burro" (só recebe e devolve), e o use case pode ser testado sem HTTP.</p>
+<pre><code>public class GetAllBillingUseCase : IGetAllBillingUseCase
+{
+    private readonly IBillingReadOnlyRepository _repository;
+    private readonly IMapper _mapper;
+
+    public GetAllBillingUseCase(IBillingReadOnlyRepository repository, IMapper mapper)
+    {
+        _repository = repository;   <span class="cm">// recebidos via injeção de dependência</span>
+        _mapper = mapper;
+    }
+
+    public async Task&lt;ResponseBillingsJson&gt; Execute()
+    {
+        var result = await _repository.GetAll();
+        return new ResponseBillingsJson
+        {
+            Billings = _mapper.Map&lt;List&lt;ResponseShortBillingJson&gt;&gt;(result)
+        };
+    }
+}</code></pre>
+<p class="meta">Cada use case tem uma interface (<code>IGetAllBillingUseCase</code>) para o controller depender da abstração e para facilitar testes.</p>
+
+<!-- AutoMapper -->
+<h3>AutoMapper <span class="tag t-app">Application</span></h3>
+<p><b>O que é:</b> uma biblioteca que copia propriedades de um objeto para outro automaticamente, quando os nomes batem.</p>
+<p><b>Pra que serve:</b> converter entidade ↔ DTO sem escrever <code>dto.BarberName = entity.BarberName</code> para cada campo. As regras ficam num <b>Profile</b>:</p>
+<pre><code>public class AutoMapping : Profile
+{
+    public AutoMapping()
+    {
+        CreateMap&lt;RequestBillingJson, Billing&gt;();        <span class="cm">// entrada: DTO → entidade</span>
+        CreateMap&lt;Billing, ResponseShortBillingJson&gt;();  <span class="cm">// saída: entidade → DTO</span>
+    }
+}</code></pre>
+
+<!-- Controller -->
+<h3>Controller <span class="tag t-api">Api</span></h3>
+<p><b>O que é:</b> a classe que recebe as requisições HTTP. Cada método público com <code>[HttpGet]</code>, <code>[HttpPost]</code> etc. é um <b>endpoint</b> (action).</p>
+<p><b>Pra que serve:</b> traduzir HTTP para chamadas de use case e o resultado de volta para HTTP (status code + JSON). Não deve ter regra de negócio nem acesso ao banco.</p>
+<div class="table-scroll">
+<table>
+  <tr><th>Atributo</th><th>O que faz</th></tr>
+  <tr><td><code>[ApiController]</code></td><td>Ativa comportamentos de API: valida o JSON de entrada automaticamente e retorna 400 se vier inválido.</td></tr>
+  <tr><td><code>[Route("api/[controller]")]</code></td><td>Define a URL. <code>[controller]</code> vira o nome da classe sem "Controller", ou seja, <code>/api/Billing</code>.</td></tr>
+  <tr><td><code>[HttpGet]</code>, <code>[HttpPost]</code></td><td>Qual verbo HTTP aciona o método.</td></tr>
+  <tr><td><code>[FromServices]</code></td><td>"Pegue esse parâmetro do container de injeção de dependência."</td></tr>
+  <tr><td><code>[FromBody]</code></td><td>"Leia esse parâmetro do corpo JSON da requisição."</td></tr>
+  <tr><td><code>[ProducesResponseType]</code></td><td>Só documentação para o Swagger: "este endpoint pode responder com tal tipo e tal status".</td></tr>
+</table>
+</div>
+
+<h4 style="margin-top:16px">Verbos HTTP e status codes mais usados</h4>
+<div class="table-scroll">
+<table>
+  <tr><th>Verbo</th><th>Uso</th><th>Sucesso típico</th></tr>
+  <tr><td><b>GET</b></td><td>Buscar dados</td><td>200 OK / 204 No Content (vazio)</td></tr>
+  <tr><td><b>POST</b></td><td>Criar</td><td>201 Created</td></tr>
+  <tr><td><b>PUT</b></td><td>Atualizar</td><td>204 No Content</td></tr>
+  <tr><td><b>DELETE</b></td><td>Remover</td><td>204 No Content</td></tr>
+</table>
+</div>
+<p class="meta">Erros comuns: 400 (dados inválidos), 404 (não encontrado), 500 (erro inesperado no servidor).</p>
+
+<!-- DI -->
+<h3>Injeção de Dependência (DI) <span class="tag t-api">Program.cs</span> <span class="tag t-app">Application</span> <span class="tag t-inf">Infrastructure</span></h3>
+<p><b>O que é:</b> em vez de uma classe criar o que precisa com <code>new</code>, ela <b>pede</b> no construtor, e o .NET entrega pronto. O .NET tem um "container" que sabe montar cada objeto.</p>
+<p><b>Pra que serve:</b> desacoplar. O use case pede <code>IBillingReadOnlyRepository</code> e não sabe (nem precisa saber) que recebeu um <code>BillingRepository</code> com MySQL por trás.</p>
+<p>O registro é feito nos arquivos <code>DependencyInjectionExtension.cs</code> de cada camada:</p>
+<pre><code><span class="cm">// "quando pedirem a interface, entregue esta classe"</span>
+services.AddScoped&lt;IGetAllBillingUseCase, GetAllBillingUseCase&gt;();
+services.AddScoped&lt;IBillingReadOnlyRepository, BillingRepository&gt;();</code></pre>
+<div class="table-scroll">
+<table>
+  <tr><th>Tempo de vida</th><th>Quantas instâncias</th><th>Quando usar</th></tr>
+  <tr><td><code>AddScoped</code></td><td>Uma por requisição HTTP</td><td>Repositórios, use cases, DbContext. É o padrão em APIs.</td></tr>
+  <tr><td><code>AddTransient</code></td><td>Uma nova toda vez que alguém pede</td><td>Serviços leves e sem estado.</td></tr>
+  <tr><td><code>AddSingleton</code></td><td>Uma só para a aplicação inteira</td><td>Configurações, caches. Cuidado: nunca injete um Scoped dentro de um Singleton.</td></tr>
+</table>
+</div>
+<div class="card warn"><b>Erro clássico de iniciante:</b> criar a classe e esquecer de registrá-la. A API compila, mas ao chamar o endpoint aparece <code>Unable to resolve service for type 'IAlgumaCoisa'</code>. Sempre que criar um use case ou repositório novo, registre-o.</div>
+
+<!-- async -->
+<h3>async / await / Task</h3>
+<p><b>O que é:</b> o jeito do C# de fazer operações demoradas (banco, rede, arquivos) <b>sem travar</b> a aplicação.</p>
+<p><b>Pra que serve:</b> enquanto espera o MySQL responder, a thread fica livre para atender outras requisições. <code>Task&lt;T&gt;</code> significa "uma promessa de que um <code>T</code> vai chegar"; <code>await</code> significa "espere esse resultado aqui".</p>
+<p class="meta">Regra prática: se um método usa <code>await</code>, ele precisa ser <code>async</code> e retornar <code>Task</code> ou <code>Task&lt;T&gt;</code>. E os métodos que o chamam também usam <code>await</code>, "de ponta a ponta".</p>
+
+<!-- Config -->
+<h3>appsettings.json e User Secrets <span class="tag t-api">Api</span></h3>
+<p><b>appsettings.json</b> guarda configurações (níveis de log, connection strings...). O <code>appsettings.Development.json</code> sobrescreve valores quando o ambiente é Development.</p>
+<p><b>User Secrets</b> guardam dados sensíveis (senha do banco) <b>fora</b> da pasta do projeto, para nunca irem para o Git. Em produção, use variáveis de ambiente.</p>
+<pre><code>dotnet user-secrets set "ConnectionStrings:Connection" "Server=...;Pwd=...;" --project src/BarberBoss.Api</code></pre>
+
+<!-- Swagger -->
+<h3>Swagger <span class="tag t-api">Api</span></h3>
+<p>Gera automaticamente uma página web que lista todos os endpoints e deixa você testá-los pelo navegador. Com a API rodando em Development, acesse <code>/swagger</code>.</p>
+
+<!-- ============================================================ -->
+<h2 id="startup">5. O que acontece quando a API liga</h2>
+<p>Antes de qualquer requisição, o <code>Program.cs</code> monta a aplicação. Isso acontece <b>uma vez</b>, quando você roda <code>dotnet run</code>.</p>
+
+<ol class="flow">
+  <li class="s-api">
+    <h4>Cria o builder</h4>
+    <p><code>WebApplication.CreateBuilder(args)</code> lê o <code>appsettings.json</code>, o <code>appsettings.Development.json</code>, os User Secrets e as variáveis de ambiente.</p>
+    <span class="file">src/BarberBoss.Api/Program.cs</span>
+  </li>
+  <li class="s-api">
+    <h4>Registra controllers e Swagger</h4>
+    <p><code>AddControllers()</code>, <code>AddEndpointsApiExplorer()</code>, <code>AddSwaggerGen()</code>.</p>
+  </li>
+  <li class="s-inf">
+    <h4>AddInfrastructure(configuration)</h4>
+    <p>Lê a connection string <code>"Connection"</code>, configura o <code>BarberBossDbContext</code> para MySQL e registra <code>IUnitOfWork</code> e <code>IBillingReadOnlyRepository</code>.</p>
+    <span class="file">src/BarberBoss.Infrastructure/DependencyInjectionExtension.cs</span>
+  </li>
+  <li class="s-app">
+    <h4>AddApplication()</h4>
+    <p>Registra o AutoMapper com o profile <code>AutoMapping</code> e os use cases (<code>IGetAllBillingUseCase</code>).</p>
+    <span class="file">src/BarberBoss.Application/DependencyInjectionExtension.cs</span>
+  </li>
+  <li class="s-api">
+    <h4>Build e pipeline (middlewares)</h4>
+    <p><code>builder.Build()</code> fecha o container. Depois vêm os middlewares, que toda requisição atravessa em ordem: Swagger (só em Development) → redirecionamento HTTPS → autorização → <code>MapControllers()</code> (liga as URLs aos controllers).</p>
+  </li>
+  <li class="s-api">
+    <h4>app.Run()</h4>
+    <p>A API fica escutando requisições.</p>
+  </li>
+</ol>
+
+<!-- ============================================================ -->
+<h2 id="get">6. Fluxograma: GET /api/Billing</h2>
+<p><b>Objetivo:</b> listar todos os faturamentos. <b>Status:</b> implementado e funcionando.</p>
+
+<ol class="flow">
+  <li class="s-api">
+    <h4>Cliente envia a requisição</h4>
+    <p>O navegador, o Swagger ou o front-end faz <code>GET https://localhost:xxxx/api/Billing</code>. Não tem corpo (body).</p>
+  </li>
+  <li class="s-api">
+    <h4>Roteamento encontra o controller</h4>
+    <p>O ASP.NET Core vê <code>/api/Billing</code> + verbo GET e escolhe <code>BillingController.GetAllBilling</code>.</p>
+    <span class="file">src/BarberBoss.Api/Controllers/BillingController.cs</span>
+  </li>
+  <li class="s-api">
+    <h4>DI monta as dependências</h4>
+    <p>Por causa do <code>[FromServices] IGetAllBillingUseCase useCase</code>, o container cria, nesta ordem: <code>BarberBossDbContext</code> → <code>BillingRepository</code> → <code>IMapper</code> → <code>GetAllBillingUseCase</code>. Tudo novo, só para esta requisição (Scoped).</p>
+  </li>
+  <li class="s-app">
+    <h4>Controller chama o use case</h4>
+    <pre><code>var response = await useCase.Execute();</code></pre>
+    <span class="file">src/BarberBoss.Application/UseCases/Billings/GetAll/GetAllBillingUseCase.cs</span>
+  </li>
+  <li class="s-dom">
+    <h4>Use case chama o repositório (pela interface)</h4>
+    <pre><code>var result = await _repository.GetAll();</code></pre>
+    <p>O use case só conhece <code>IBillingReadOnlyRepository</code>, do Domain.</p>
+    <span class="file">src/BarberBoss.Domain/Repositories/Billings/IBillingReadOnlyRepository.cs</span>
+  </li>
+  <li class="s-inf">
+    <h4>Repositório consulta via EF Core</h4>
+    <pre><code>await _dbContext.Billing.AsNoTracking().ToListAsync();</code></pre>
+    <span class="file">src/BarberBoss.Infrastructure/DataAccess/Repositories/BillingRepository.cs</span>
+  </li>
+  <li class="s-db">
+    <h4>MySQL executa o SQL</h4>
+    <p>O EF Core gera <code>SELECT ... FROM Billing</code>, envia ao MySQL, recebe as linhas e transforma cada uma num objeto <code>Billing</code>.</p>
+  </li>
+  <li class="s-app back">
+    <h4>Volta para o use case: AutoMapper converte</h4>
+    <p>Recebe <code>List&lt;Billing&gt;</code> (entidades) e converte para <code>List&lt;ResponseShortBillingJson&gt;</code> (DTOs, só Id, BarberName e Amount), dentro de um <code>ResponseBillingsJson</code>.</p>
+    <span class="file">src/BarberBoss.Application/AutoMapper/AutoMapping.cs</span>
+  </li>
+  <li class="s-api">
+    <h4>Controller decide o status code</h4>
+    <div class="branch">
+      <div><b>Lista vazia</b><br><code>return NoContent();</code><br>→ <b>204</b>, sem corpo</div>
+      <div><b>Tem itens</b><br><code>return Ok(response);</code><br>→ <b>200</b> + JSON</div>
+    </div>
+  </li>
+  <li class="s-com">
+    <h4>Cliente recebe o JSON</h4>
+    <pre><code>{
+  "billings": [
+    { "id": 1, "barberName": "João", "amount": 45.00 },
+    { "id": 2, "barberName": "Carlos", "amount": 30.00 }
+  ]
+}</code></pre>
+  </li>
+</ol>
+
+<!-- ============================================================ -->
+<h2 id="post">7. Fluxograma: POST /api/Billing</h2>
+<div class="card warn">
+  <b>Status: ainda não implementado.</b> Hoje o método <code>Register()</code> só retorna <code>Ok("Cadastro")</code>. Abaixo está como ele vai funcionar quando for implementado, seguindo o mesmo padrão do GET. Os arquivos marcados com <b>(criar)</b> ainda não existem.
+</div>
+
+<ol class="flow">
+  <li class="s-api">
+    <h4>Cliente envia o JSON</h4>
+    <pre><code>POST /api/Billing
+Content-Type: application/json
+
+{
+  "date": "2026-11-16",
+  "barberName": "João",
+  "clientName": "Pedro",
+  "serviceName": "Corte + barba",
+  "amount": 60.00,
+  "paymentMethod": 3,
+  "status": 2,
+  "notes": null
+}</code></pre>
+  </li>
+  <li class="s-api">
+    <h4>Model binding: JSON → DTO</h4>
+    <p>O ASP.NET Core lê o corpo e cria um objeto <code>RequestBillingJson</code> por causa do <code>[FromBody]</code>. Se o JSON estiver malformado, o <code>[ApiController]</code> já devolve <b>400</b> sozinho.</p>
+    <span class="file">src/BarberBoss.Communication/Requests/RequestBillingJson.cs</span>
+  </li>
+  <li class="s-api">
+    <h4>Controller chama o use case</h4>
+    <pre><code>[HttpPost]
+[ProducesResponseType(typeof(ResponseRegisteredBillingJson), StatusCodes.Status201Created)]
+public async Task&lt;IActionResult&gt; Register(
+    [FromServices] IRegisterBillingUseCase useCase,
+    [FromBody] RequestBillingJson request)
+{
+    var response = await useCase.Execute(request);
+    return Created(string.Empty, response);
+}</code></pre>
+  </li>
+  <li class="s-app">
+    <h4>Use case valida a requisição</h4>
+    <p>Regras de negócio, por exemplo: <code>Amount</code> maior que zero, <code>BarberName</code> obrigatório, <code>Date</code> não pode ser no futuro, enum com valor válido.</p>
+    <div class="branch">
+      <div><b>Inválido</b><br>lança uma exceção de validação → <b>400 Bad Request</b> com a lista de erros</div>
+      <div><b>Válido</b><br>segue para o próximo passo ▼</div>
+    </div>
+    <span class="file">src/BarberBoss.Application/UseCases/Billings/Register/RegisterBillingUseCase.cs (criar)</span>
+  </li>
+  <li class="s-app">
+    <h4>AutoMapper: DTO → entidade</h4>
+    <pre><code>var entity = _mapper.Map&lt;Billing&gt;(request);
+entity.CreatedAt = DateTime.UtcNow;   <span class="cm">// definido pelo servidor, não pelo cliente</span></code></pre>
+    <p>Usa o <code>CreateMap&lt;RequestBillingJson, Billing&gt;()</code> que já existe.</p>
+  </li>
+  <li class="s-dom">
+    <h4>Repositório de escrita: Add</h4>
+    <pre><code>await _repository.Add(entity);</code></pre>
+    <p>Pela interface <code>IBillingWriteOnlyRepository</code>. O método <code>Add</code> já existe no <code>BillingRepository</code>; falta criar a interface e registrá-la.</p>
+    <span class="file">src/BarberBoss.Domain/Repositories/Billings/IBillingWriteOnlyRepository.cs (criar)</span>
+  </li>
+  <li class="s-inf">
+    <h4>EF Core marca a entidade como "Added"</h4>
+    <p>O <code>_dbContext.Billing.AddAsync(entity)</code> <b>ainda não grava</b> nada. Só coloca a entidade na lista de pendências do DbContext.</p>
+    <span class="file">src/BarberBoss.Infrastructure/DataAccess/Repositories/BillingRepository.cs</span>
+  </li>
+  <li class="s-inf">
+    <h4>Unit of Work confirma</h4>
+    <pre><code>await _unitOfWork.Commit();   <span class="cm">// → SaveChangesAsync()</span></code></pre>
+    <span class="file">src/BarberBoss.Infrastructure/DataAccess/UnitOfWork.cs</span>
+  </li>
+  <li class="s-db">
+    <h4>MySQL executa o INSERT</h4>
+    <p>O EF Core gera <code>INSERT INTO Billing (...) VALUES (...)</code>. O banco gera o <code>Id</code>, e o EF já o preenche de volta em <code>entity.Id</code>.</p>
+  </li>
+  <li class="s-app back">
+    <h4>Use case monta a resposta</h4>
+    <pre><code>return _mapper.Map&lt;ResponseRegisteredBillingJson&gt;(entity);</code></pre>
+    <span class="file">src/BarberBoss.Communication/Responses/ResponseRegisteredBillingJson.cs</span>
+  </li>
+  <li class="s-api">
+    <h4>Controller responde 201 Created</h4>
+    <p><code>Created(...)</code> devolve o status <b>201</b> e o JSON do registro criado.</p>
+  </li>
+</ol>
+
+<!-- ============================================================ -->
+<h2 id="novo">8. Receita: criar um endpoint novo</h2>
+<p>Sempre que for criar uma funcionalidade nova (ex.: o POST acima), siga esta ordem, de dentro para fora:</p>
+<ol>
+  <li><span class="tag t-dom">Domain</span> A entidade já tem os campos necessários? Se não, ajuste. Crie a <b>interface do repositório</b> com o método que você precisa.</li>
+  <li><span class="tag t-inf">Infrastructure</span> Implemente o método no <b>repositório</b> e <b>registre</b> a interface em <code>AddRepositories</code>. Se mudou a entidade, crie uma migration.</li>
+  <li><span class="tag t-com">Communication</span> Crie os <b>DTOs</b> de Request e/ou Response.</li>
+  <li><span class="tag t-app">Application</span> Crie a <b>interface do use case</b> e a <b>classe</b>. Adicione o mapeamento no <b>AutoMapping</b>. <b>Registre</b> o use case em <code>AddUseCases</code>.</li>
+  <li><span class="tag t-api">Api</span> Crie o <b>método no controller</b> com o verbo HTTP certo e os <code>[ProducesResponseType]</code>.</li>
+  <li>Rode <code>dotnet build</code>, suba a API e teste pelo <b>Swagger</b>.</li>
+</ol>
+
+<!-- ============================================================ -->
+<h2 id="atencao">9. Pontos de atenção no código atual</h2>
+<p>Coisas que vale corrigir conforme o projeto evolui. Cada uma é uma boa oportunidade de praticar os conceitos acima.</p>
+<div class="card">
+  <h4><code>ResponseRegisteredBillingJson</code> tem só um campo <code>Title</code></h4>
+  <p><code>Billing</code> não tem <code>Title</code>, então o AutoMapper não teria o que copiar. Provavelmente veio de outro projeto. Troque por algo como <code>Id</code> + <code>BarberName</code> + <code>Amount</code>.</p>
+</div>
+<div class="card">
+  <h4><code>RequestBillingJson</code> aceita <code>CreatedAt</code> e <code>UpdatedAt</code></h4>
+  <p>Essas datas devem ser definidas pelo servidor. Do jeito atual, o cliente poderia mandar qualquer data. Remova-as do Request.</p>
+</div>
+<div class="card">
+  <h4>Faltam <code>IBillingWriteOnlyRepository</code> e <code>IBillingUpdateOnlyRepository</code></h4>
+  <p>O <code>BillingRepository</code> já tem <code>Add</code> e <code>Delete</code>, mas sem interface nenhum use case consegue usá-los. Também estão comentados no registro da DI.</p>
+</div>
+<div class="card">
+  <h4>Ainda não há migrations</h4>
+  <p>Para o EF Core criar a tabela no MySQL, gere uma migration (<code>dotnet ef migrations add Inicial</code>) e aplique (<code>dotnet ef database update</code>). Isso requer a ferramenta <code>dotnet-ef</code> instalada.</p>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="glossario">10. Glossário rápido</h2>
+<dl class="glossary">
+  <dt>Endpoint</dt><dd>Uma URL + verbo HTTP que a API atende. Ex.: <code>GET /api/Billing</code>.</dd>
+  <dt>Namespace</dt><dd>O "sobrenome" de uma classe, para organizar e evitar conflitos de nome. Normalmente segue as pastas: <code>BarberBoss.Domain.Entities</code>.</dd>
+  <dt>Interface</dt><dd>Um contrato: lista de métodos que uma classe promete ter, sem dizer como. Por convenção começa com <code>I</code>.</dd>
+  <dt>NuGet</dt><dd>O gerenciador de pacotes do .NET (como o npm do JavaScript).</dd>
+  <dt>ORM</dt><dd>Biblioteca que converte objetos em tabelas e C# em SQL. O EF Core é um ORM.</dd>
+  <dt>Migration</dt><dd>Um arquivo gerado pelo EF Core com as instruções para criar/alterar tabelas conforme as entidades mudam.</dd>
+  <dt>Middleware</dt><dd>Uma etapa do "pipeline" por onde toda requisição passa (HTTPS, autenticação, roteamento...).</dd>
+  <dt>Model binding</dt><dd>O processo automático do ASP.NET Core de transformar o JSON/URL da requisição nos parâmetros do método.</dd>
+  <dt>Status code</dt><dd>Número que resume o resultado: 2xx sucesso, 4xx erro do cliente, 5xx erro do servidor.</dd>
+  <dt>SOLID</dt><dd>Cinco princípios de design orientado a objetos. Neste projeto aparecem principalmente o I (interfaces pequenas e separadas) e o D (depender de abstrações, não de implementações).</dd>
+  <dt>Nullable (<code>string?</code>)</dt><dd>O <code>?</code> indica que o valor pode ser <code>null</code>. Com <code>&lt;Nullable&gt;enable&lt;/Nullable&gt;</code> no .csproj, o compilador avisa quando você pode estar usando algo nulo.</dd>
+</dl>
+
+<footer>Guia gerado a partir do código do BarberBoss em 16/11/2026. Se o código mudar, alguns nomes de arquivo podem ficar desatualizados.</footer>
+
+</div>
+</body>
+</html>
