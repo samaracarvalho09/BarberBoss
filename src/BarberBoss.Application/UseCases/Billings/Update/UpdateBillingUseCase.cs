@@ -1,5 +1,6 @@
 using AutoMapper;
 using BarberBoss.Communication.Requests;
+using BarberBoss.Communication.Responses;
 using BarberBoss.Domain.Repositories;
 using BarberBoss.Domain.Repositories.Billings;
 using BarberBoss.Exception;
@@ -23,7 +24,7 @@ public class UpdateBillingUseCase : IUpdateBillingUseCase
         _mapper = mapper;
     }
 
-    public async Task Execute(long id, RequestBillingJson request)
+    public async Task<ResponseBillingJson> Execute(long id, RequestBillingJson request)
     {
         // Valida antes de ir ao banco: dado inválido nem precisa de busca
         Validate(request);
@@ -37,6 +38,8 @@ public class UpdateBillingUseCase : IUpdateBillingUseCase
 
         _repository.Update(billing);
         await _unitOfWork.Commit();
+
+        return _mapper.Map<ResponseBillingJson>(billing);
     }
 
     private static void Validate(RequestBillingJson request)

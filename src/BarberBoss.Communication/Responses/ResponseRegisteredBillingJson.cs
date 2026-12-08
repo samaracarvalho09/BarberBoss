@@ -1,9 +1,10 @@
-﻿using BarberBoss.Communication.Enums;
+using BarberBoss.Communication.Enums;
 
 namespace BarberBoss.Communication.Responses;
 
 public class ResponseRegisteredBillingJson
 {
+  public long Id { get; set; }
   public DateOnly Date { get; set; }
   public string BarberName { get; set; } = string.Empty;
   public string? ClientName { get; set; } = string.Empty;

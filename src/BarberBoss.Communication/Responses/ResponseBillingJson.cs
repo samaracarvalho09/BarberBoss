@@ -4,6 +4,7 @@ namespace BarberBoss.Communication.Responses;
 
 public class ResponseBillingJson
 {
+  public long Id { get; set; }
   public DateOnly Date { get; set; }
   public string BarberName { get; set; } = string.Empty;
   public string? ClientName { get; set; } = string.Empty;
