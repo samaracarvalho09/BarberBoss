@@ -38,4 +38,18 @@ public class BillingController : ControllerBase
 
         return Ok(response);
     }
+
+    [HttpGet]
+    [Route("{id}")]
+    [ProducesResponseType(typeof(ResponseBillingsJson), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetBillingById(
+        [FromServices] IGetAllBillingUseCase useCase,
+        [FromRoute] long id
+    )
+    {
+        var response = await useCase.Execute(id);
+
+        return Ok(response);
+    }
 }

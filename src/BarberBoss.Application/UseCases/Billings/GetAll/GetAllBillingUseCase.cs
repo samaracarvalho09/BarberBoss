@@ -2,7 +2,6 @@ using AutoMapper;
 using BarberBoss.Communication.Requests;
 using BarberBoss.Communication.Responses;
 using BarberBoss.Domain.Repositories.Billings;
-
 namespace BarberBoss.Application.UseCases.Billings.GetAll;
 public class GetAllBillingUseCase : IGetAllBillingUseCase
 {

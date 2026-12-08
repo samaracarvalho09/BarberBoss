@@ -5,6 +5,7 @@ namespace BarberBoss.Communication.Requests;
 public class RequestBillingFilterJson
 {
   // Filtros (todos opcionais)
+   public long Id { get; set; }
   public DateOnly? StartDate { get; set; }
   public DateOnly? EndDate { get; set; }
   public string? BarberName { get; set; }

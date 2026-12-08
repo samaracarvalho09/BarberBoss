@@ -4,6 +4,8 @@ namespace BarberBoss.Domain.Repositories.Billings;
 
 public class BillingFilter
 {
+   public long Id { get; set; }
+
   public DateOnly? StartDate { get; set; }
   public DateOnly? EndDate { get; set; }
   public string? BarberName { get; set; }

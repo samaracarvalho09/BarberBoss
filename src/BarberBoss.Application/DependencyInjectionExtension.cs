@@ -1,4 +1,5 @@
 using BarberBoss.Application.UseCases.Billings.GetAll;
+using BarberBoss.Application.UseCases.Billings.GetById;
 using BarberBoss.Application.UseCases.Billings.Register;
 using Microsoft.Extensions.DependencyInjection;
 using BarberBoss.Application.AutoMapper;
@@ -20,15 +21,15 @@ public static class DependencyInjectionExtension
     // }
 
     private static void AddAutoMapper(IServiceCollection services)
-{
-    // Configura explicitamente qual Profile adicionar
-    services.AddAutoMapper(config => config.AddProfile<AutoMapping>());
-}
+    {
+        // Configura explicitamente qual Profile adicionar
+        services.AddAutoMapper(config => config.AddProfile<AutoMapping>());
+    }
 
     private static void AddUseCases(IServiceCollection services)
     {
         services.AddScoped<IGetAllBillingUseCase, GetAllBillingUseCase>();
         services.AddScoped<IRegisterBillingUseCase, RegisterBillingUseCase>();
-        
+        services.AddScoped<IGetBillingByIdUseCase, GetBillingByIdUseCase>();
     }
 }
