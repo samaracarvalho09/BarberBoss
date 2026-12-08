@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fluxo do POST de faturamento</title>
+<meta name="claude:search" content="Fluxograma e passo a passo do que acontece quando a rota POST /api/Billing é executada em uma API .NET em camadas. Mostra o caminho do pedido pelo controller, caso de uso, repositório, unit of work e banco MySQL, com uma analogia de barbearia para leigos. Inclui explicação de injeção de dependência e do papel de cada projeto da solução.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Layout: coluna única de leitura; o diagrama é a peça central, os passos repetem a numeração dele. */
+:root {
+  --bg: #f3f4f8;
+  --surface: #ffffff;
+  --ink: #172038;
+  --muted: #59627e;
+  --line: #d3d8e4;
+  --req: #bf2f37;      /* ida: o pedido descendo */
+  --ret: #2253b5;      /* volta: a resposta subindo */
+  --on-mark: #ffffff;
+  --font-display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", Consolas, "Courier New", monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f131d;
+    --surface: #182030;
+    --ink: #e7eaf3;
+    --muted: #9ba4bd;
+    --line: #2d3650;
+    --req: #ff8388;
+    --ret: #84abff;
+    --on-mark: #0f131d;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f131d;
+  --surface: #182030;
+  --ink: #e7eaf3;
+  --muted: #9ba4bd;
+  --line: #2d3650;
+  --req: #ff8388;
+  --ret: #84abff;
+  --on-mark: #0f131d;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.6;
+}
+main {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 40px 20px 72px;
+  display: flex;
+  flex-direction: column;
+  gap: 48px;
+}
+h1, h2 { font-family: var(--font-display); text-wrap: balance; margin: 0; line-height: 1.15; }
+h1 { font-size: 2.1rem; font-weight: 700; }
+h2 { font-size: 1.4rem; font-weight: 600; }
+p { margin: 0; max-width: 68ch; }
+code, .mono { font-family: var(--font-mono); font-size: 0.875em; }
+header, section { display: flex; flex-direction: column; gap: 14px; }
+.lede { font-size: 1.08rem; color: var(--muted); }
+
+/* Diagrama */
+figure { margin: 0; display: flex; flex-direction: column; gap: 12px; }
+.diagram {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  overflow-x: auto;
+}
+.diagram svg { display: block; width: 100%; min-width: 700px; height: auto; color: var(--ink); }
+figcaption { color: var(--muted); font-size: 0.92rem; display: flex; flex-wrap: wrap; gap: 6px 20px; }
+.key { display: inline-flex; align-items: center; gap: 8px; }
+.swatch { width: 22px; height: 0; border-top: 3px solid; }
+.swatch.req { border-color: var(--req); }
+.swatch.ret { border-color: var(--ret); }
+.swatch.dash { border-top: 2px dashed var(--ink); }
+
+.band-a { fill: currentColor; fill-opacity: 0.035; }
+.band-b { fill: currentColor; fill-opacity: 0; }
+.rule { stroke: var(--line); stroke-width: 1; }
+.layer { font-family: var(--font-display); font-size: 14px; font-weight: 600; fill: var(--ink); }
+.analogy { font-size: 12px; fill: var(--muted); }
+.box { fill: var(--surface); stroke: var(--ink); stroke-width: 1.3; }
+.box.contract { stroke-dasharray: 5 4; }
+.name { font-family: var(--font-mono); font-size: 12.5px; font-weight: 600; fill: var(--ink); }
+.role { font-size: 11.5px; fill: var(--muted); }
+.lbl { font-size: 12px; fill: var(--ink); }
+.flow-req { stroke: var(--req); stroke-width: 2; fill: none; }
+.flow-ret { stroke: var(--ret); stroke-width: 2; fill: none; }
+.head-req { fill: var(--req); }
+.head-ret { fill: var(--ret); }
+.badge-req { fill: var(--req); }
+.badge-ret { fill: var(--ret); }
+.badge-n { font-size: 12px; font-weight: 600; fill: var(--on-mark); }
+
+/* Passos */
+.steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.step {
+  display: grid;
+  grid-template-columns: 34px 1fr;
+  gap: 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 16px 18px;
+}
+.num {
+  width: 30px; height: 30px; border-radius: 50%;
+  display: grid; place-items: center;
+  font-weight: 600; font-size: 0.9rem;
+  color: var(--on-mark); background: var(--req);
+  font-variant-numeric: tabular-nums;
+}
+.num.ret { background: var(--ret); }
+.step-body { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.step h3 { margin: 0; font-size: 1.02rem; font-weight: 600; line-height: 1.35; }
+.where { color: var(--muted); font-size: 0.82rem; overflow-wrap: anywhere; }
+.analogia { color: var(--muted); }
+pre {
+  margin: 4px 0 0;
+  padding: 10px 12px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  overflow-x: auto;
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+
+/* Tabelas */
+.table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
+table { border-collapse: collapse; width: 100%; min-width: 520px; font-size: 0.94rem; }
+th, td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-weight: 600; color: var(--muted); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; }
+tr:last-child td { border-bottom: 0; }
+.note {
+  border-left: 3px solid var(--req);
+  padding: 4px 0 4px 14px;
+}
+ul.plain { margin: 0; padding-left: 20px; max-width: 68ch; display: flex; flex-direction: column; gap: 6px; }
+</style>
+</head>
+<body>
+<main>
+
+<header>
+  <h1>O que acontece quando você executa o POST de faturamento</h1>
+  <p class="lede">Um clique em <strong>Execute</strong> no Swagger passa por sete etapas e quatro projetos antes de virar uma linha no banco. Cada peça faz uma única coisa. Para acompanhar, imagine a API como uma barbearia com recepção, gerência e uma sala de arquivo.</p>
+</header>
+
+<figure>
+  <div class="diagram">
+  <svg viewBox="0 0 780 790" role="img" aria-label="Fluxo do POST: o pedido sai do Swagger, passa pelo BillingController, pelo RegisterBillingUseCase, que usa o AutoMapper, o repositório e o UnitOfWork para gravar na tabela Billing do MySQL, e a resposta 201 volta pelo mesmo caminho.">
+    <defs>
+      <marker id="h-req" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="head-req"/></marker>
+      <marker id="h-ret" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="head-ret"/></marker>
+    </defs>
+
+    <!-- faixas das camadas -->
+    <rect class="band-b" x="0" y="0" width="780" height="90"/>
+    <rect class="band-a" x="0" y="90" width="780" height="120"/>
+    <rect class="band-b" x="0" y="210" width="780" height="160"/>
+    <rect class="band-a" x="0" y="370" width="780" height="120"/>
+    <rect class="band-b" x="0" y="490" width="780" height="200"/>
+    <rect class="band-a" x="0" y="690" width="780" height="100"/>
+    <line class="rule" x1="0" y1="90" x2="780" y2="90"/>
+    <line class="rule" x1="0" y1="210" x2="780" y2="210"/>
+    <line class="rule" x1="0" y1="370" x2="780" y2="370"/>
+    <line class="rule" x1="0" y1="490" x2="780" y2="490"/>
+    <line class="rule" x1="0" y1="690" x2="780" y2="690"/>
+    <line class="rule" x1="158" y1="0" x2="158" y2="790"/>
+
+    <text class="layer" x="16" y="38">Você</text>
+    <text class="analogy" x="16" y="56">cliente no balcão</text>
+    <text class="layer" x="16" y="128">Api</text>
+    <text class="analogy" x="16" y="146">recepção</text>
+    <text class="layer" x="16" y="248">Application</text>
+    <text class="analogy" x="16" y="266">gerência</text>
+    <text class="layer" x="16" y="408">Domain</text>
+    <text class="analogy" x="16" y="426">descrições de cargo</text>
+    <text class="layer" x="16" y="528">Infrastructure</text>
+    <text class="analogy" x="16" y="546">equipe do arquivo</text>
+    <text class="layer" x="16" y="728">MySQL</text>
+    <text class="analogy" x="16" y="746">o arquivo em si</text>
+
+    <!-- caixas -->
+    <rect class="box" x="200" y="20" width="280" height="50" rx="6"/>
+    <text class="name" x="340" y="42" text-anchor="middle">Swagger</text>
+    <text class="role" x="340" y="59" text-anchor="middle">você preenche o JSON e clica em Execute</text>
+
+    <rect class="box" x="200" y="125" width="280" height="50" rx="6"/>
+    <text class="name" x="340" y="147" text-anchor="middle">BillingController</text>
+    <text class="role" x="340" y="164" text-anchor="middle">recebe o pedido e chama quem resolve</text>
+
+    <rect class="box" x="200" y="265" width="280" height="50" rx="6"/>
+    <text class="name" x="340" y="287" text-anchor="middle">RegisterBillingUseCase</text>
+    <text class="role" x="340" y="304" text-anchor="middle">conhece o passo a passo do cadastro</text>
+
+    <rect class="box" x="560" y="265" width="190" height="50" rx="6"/>
+    <text class="name" x="655" y="287" text-anchor="middle">AutoMapper</text>
+    <text class="role" x="655" y="304" text-anchor="middle">copia dados entre formulários</text>
+
+    <rect class="box contract" x="170" y="405" width="220" height="50" rx="6"/>
+    <text class="name" x="280" y="427" text-anchor="middle">IBillingWriteOnlyRepository</text>
+    <text class="role" x="280" y="444" text-anchor="middle">contrato: saber guardar</text>
+
+    <rect class="box contract" x="500" y="405" width="220" height="50" rx="6"/>
+    <text class="name" x="610" y="427" text-anchor="middle">IUnitOfWork</text>
+    <text class="role" x="610" y="444" text-anchor="middle">contrato: saber confirmar</text>
+
+    <rect class="box" x="170" y="525" width="220" height="50" rx="6"/>
+    <text class="name" x="280" y="547" text-anchor="middle">BillingRepository</text>
+    <text class="role" x="280" y="564" text-anchor="middle">o arquivista</text>
+
+    <rect class="box" x="500" y="525" width="220" height="50" rx="6"/>
+    <text class="name" x="610" y="547" text-anchor="middle">UnitOfWork</text>
+    <text class="role" x="610" y="564" text-anchor="middle">quem dá o carimbo final</text>
+
+    <rect class="box" x="290" y="620" width="300" height="50" rx="6"/>
+    <text class="name" x="440" y="642" text-anchor="middle">BarberBossDbContext</text>
+    <text class="role" x="440" y="659" text-anchor="middle">bandeja de pendências do banco</text>
+
+    <rect class="box" x="290" y="715" width="300" height="50" rx="6"/>
+    <text class="name" x="440" y="737" text-anchor="middle">tabela Billing</text>
+    <text class="role" x="440" y="754" text-anchor="middle">onde o registro fica de verdade</text>
+
+    <!-- ida -->
+    <line class="flow-req" x1="300" y1="70" x2="300" y2="124" marker-end="url(#h-req)"/>
+    <line class="flow-req" x1="300" y1="175" x2="300" y2="264" marker-end="url(#h-req)"/>
+    <line class="flow-req" x1="480" y1="290" x2="559" y2="290" marker-end="url(#h-req)"/>
+    <line class="flow-req" x1="280" y1="315" x2="280" y2="404" marker-end="url(#h-req)"/>
+    <polyline class="flow-req" points="430,315 430,340 610,340 610,404" marker-end="url(#h-req)"/>
+    <line class="flow-req" x1="280" y1="455" x2="280" y2="524" marker-end="url(#h-req)"/>
+    <line class="flow-req" x1="610" y1="455" x2="610" y2="524" marker-end="url(#h-req)"/>
+    <line class="flow-req" x1="330" y1="575" x2="330" y2="619" marker-end="url(#h-req)"/>
+    <line class="flow-req" x1="550" y1="575" x2="550" y2="619" marker-end="url(#h-req)"/>
+    <line class="flow-req" x1="440" y1="670" x2="440" y2="714" marker-end="url(#h-req)"/>
+
+    <!-- volta -->
+    <line class="flow-ret" x1="380" y1="265" x2="380" y2="176" marker-end="url(#h-ret)"/>
+    <line class="flow-ret" x1="380" y1="125" x2="380" y2="71" marker-end="url(#h-ret)"/>
+
+    <!-- números e rótulos -->
+    <circle class="badge-req" cx="300" cy="97" r="10"/><text class="badge-n" x="300" y="101" text-anchor="middle">1</text>
+    <text class="lbl" x="284" y="101" text-anchor="end">envia o JSON</text>
+
+    <circle class="badge-req" cx="300" cy="232" r="10"/><text class="badge-n" x="300" y="236" text-anchor="middle">2</text>
+    <text class="lbl" x="284" y="236" text-anchor="end">Execute(pedido)</text>
+
+    <circle class="badge-req" cx="520" cy="290" r="10"/><text class="badge-n" x="520" y="294" text-anchor="middle">3</text>
+    <text class="lbl" x="520" y="270" text-anchor="middle">traduz</text>
+
+    <circle class="badge-req" cx="280" cy="346" r="10"/><text class="badge-n" x="280" y="350" text-anchor="middle">4</text>
+    <text class="lbl" x="264" y="350" text-anchor="end">Add(billing)</text>
+
+    <circle class="badge-req" cx="520" cy="340" r="10"/><text class="badge-n" x="520" y="344" text-anchor="middle">5</text>
+    <text class="lbl" x="536" y="359">Commit()</text>
+
+    <circle class="badge-ret" cx="380" cy="232" r="10"/><text class="badge-n" x="380" y="236" text-anchor="middle">6</text>
+    <text class="lbl" x="396" y="236">resposta pronta</text>
+
+    <circle class="badge-ret" cx="380" cy="97" r="10"/><text class="badge-n" x="380" y="101" text-anchor="middle">7</text>
+    <text class="lbl" x="396" y="101">201 Created</text>
+
+    <text class="lbl" x="290" y="480">cumprido por</text>
+    <text class="lbl" x="620" y="480">cumprido por</text>
+    <text class="lbl" x="320" y="602" text-anchor="end">põe na bandeja</text>
+    <text class="lbl" x="560" y="602">manda gravar tudo</text>
+    <text class="lbl" x="452" y="697">INSERT</text>
+  </svg>
+  </div>
+  <figcaption>
+    <span class="key"><span class="swatch req"></span>ida do pedido</span>
+    <span class="key"><span class="swatch ret"></span>volta da resposta</span>
+    <span class="key"><span class="swatch dash"></span>contrato (interface): diz o que precisa ser feito, sem dizer quem faz</span>
+  </figcaption>
+</figure>
+
+<section>
+  <h2>As sete etapas, uma por uma</h2>
+  <p>Os números são os mesmos do diagrama.</p>
+  <ol class="steps">
+    <li class="step">
+      <span class="num">1</span>
+      <div class="step-body">
+        <h3>Você envia o pedido</h3>
+        <span class="where mono">Swagger → POST /api/Billing</span>
+        <p>O Swagger manda para a API um texto em JSON com a data, o barbeiro, o serviço, o valor e a forma de pagamento.</p>
+        <p class="analogia">Na barbearia: o cliente entrega uma ficha preenchida no balcão.</p>
+      </div>
+    </li>
+    <li class="step">
+      <span class="num">2</span>
+      <div class="step-body">
+        <h3>O controller recebe e passa adiante</h3>
+        <span class="where mono">BarberBoss.Api / Controllers / BillingController.cs</span>
+        <p>O ASP.NET transforma o JSON em um objeto <code>RequestBillingJson</code> e entrega ao controller um caso de uso já pronto. O controller não cadastra nada: só chama quem sabe e depois devolve a resposta.</p>
+        <pre>var response = await useCase.Execute(request);</pre>
+        <p class="analogia">Na barbearia: a recepcionista pega a ficha e leva ao gerente.</p>
+      </div>
+    </li>
+    <li class="step">
+      <span class="num">3</span>
+      <div class="step-body">
+        <h3>O caso de uso traduz o pedido</h3>
+        <span class="where mono">BarberBoss.Application / UseCases / Register / RegisterBillingUseCase.cs</span>
+        <p>O <code>RequestBillingJson</code> é o formato que vem de fora. O <code>Billing</code> é o formato interno, com campos a mais, como <code>Id</code> e <code>CreatedAt</code>. O AutoMapper copia cada campo de mesmo nome de um para o outro.</p>
+        <pre>var entity = _mapper.Map&lt;Billing&gt;(request);</pre>
+        <p class="analogia">Na barbearia: o gerente passa os dados da ficha do cliente para o formulário oficial da casa.</p>
+      </div>
+    </li>
+    <li class="step">
+      <span class="num">4</span>
+      <div class="step-body">
+        <h3>O repositório anota o registro</h3>
+        <span class="where mono">BarberBoss.Infrastructure / DataAccess / Repositories / BillingRepository.cs</span>
+        <p>O caso de uso não sabe falar com o banco. Ele pede a qualquer um que cumpra o contrato <code>IBillingWriteOnlyRepository</code>. Quem cumpre é o <code>BillingRepository</code>, que coloca o registro na lista de pendências do <code>DbContext</code>. Nada foi gravado ainda.</p>
+        <pre>await _repository.Add(entity);</pre>
+        <p class="analogia">Na barbearia: o arquivista põe o formulário na bandeja de saída, mas ainda não guardou na gaveta.</p>
+      </div>
+    </li>
+    <li class="step">
+      <span class="num">5</span>
+      <div class="step-body">
+        <h3>O unit of work confirma a gravação</h3>
+        <span class="where mono">BarberBoss.Infrastructure / DataAccess / UnitOfWork.cs</span>
+        <p>O <code>Commit</code> chama <code>SaveChangesAsync</code>, e só agora o MySQL recebe o <code>INSERT</code>. Guardar e confirmar são etapas separadas para que, quando houver várias alterações juntas, todas sejam gravadas de uma vez ou nenhuma seja.</p>
+        <pre>await _unitOfWork.Commit();</pre>
+        <p class="analogia">Na barbearia: o gerente carimba "pode arquivar" e tudo o que está na bandeja vai para a gaveta.</p>
+      </div>
+    </li>
+    <li class="step">
+      <span class="num ret">6</span>
+      <div class="step-body">
+        <h3>O caso de uso monta a resposta</h3>
+        <span class="where mono">RegisterBillingUseCase.cs</span>
+        <p>O registro salvo é convertido para o formato de saída, <code>ResponseRegisteredBillingJson</code>, e devolvido ao controller. Hoje esse formato só tem o campo <code>Title</code>, que não existe no <code>Billing</code>, então ele volta vazio.</p>
+        <pre>return _mapper.Map&lt;ResponseRegisteredBillingJson&gt;(entity);</pre>
+      </div>
+    </li>
+    <li class="step">
+      <span class="num ret">7</span>
+      <div class="step-body">
+        <h3>O controller responde 201</h3>
+        <span class="where mono">BillingController.cs</span>
+        <p>O controller embrulha a resposta com o código <strong>201 Created</strong>, que significa "criado com sucesso", e o Swagger mostra o resultado na tela.</p>
+        <pre>return Created(string.Empty, response);</pre>
+        <p class="analogia">Na barbearia: a recepcionista volta ao balcão e entrega o comprovante ao cliente.</p>
+      </div>
+    </li>
+  </ol>
+</section>
+
+<section>
+  <h2>Quem apresenta uma peça à outra</h2>
+  <p>Nenhuma classe cria a outra com <code>new</code>. Cada uma só declara no construtor o cargo de que precisa, e o .NET entrega quem ocupa aquele cargo. Isso se chama <strong>injeção de dependência</strong>. A escala de quem ocupa cada cargo é montada quando a API inicia, pelas chamadas <code>AddApplication()</code> e <code>AddInfrastructure()</code> no <code>Program.cs</code>.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Cargo (interface)</th><th>Quem ocupa (classe)</th><th>Onde é escalado</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">IRegisterBillingUseCase</td><td class="mono">RegisterBillingUseCase</td><td>Application</td></tr>
+        <tr><td class="mono">IBillingWriteOnlyRepository</td><td class="mono">BillingRepository</td><td>Infrastructure</td></tr>
+        <tr><td class="mono">IUnitOfWork</td><td class="mono">UnitOfWork</td><td>Infrastructure</td></tr>
+        <tr><td class="mono">IMapper</td><td>AutoMapper</td><td>Application</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="note">O erro <code>No service for type IRegisterBillingUseCase has been registered</code> era exatamente isto: o cargo existia, mas ninguém estava escalado para ele. A recepcionista chamou o gerente e não havia gerente.</p>
+</section>
+
+<section>
+  <h2>Por que tantas camadas</h2>
+  <p>Cada projeto guarda um tipo de coisa. A regra principal é que a gerência (Application) só conhece os contratos do Domain e nunca a equipe do arquivo (Infrastructure) diretamente.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Projeto</th><th>Na barbearia</th><th>O que guarda</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">Api</td><td>Recepção</td><td>Controllers: recebem pedidos e devolvem respostas</td></tr>
+        <tr><td class="mono">Communication</td><td>Fichas do balcão</td><td>Formatos de entrada e saída (<code>Request…Json</code>, <code>Response…Json</code>)</td></tr>
+        <tr><td class="mono">Application</td><td>Gerência</td><td>Casos de uso: o passo a passo de cada operação</td></tr>
+        <tr><td class="mono">Domain</td><td>Regras da casa</td><td>A entidade <code>Billing</code> e os contratos (interfaces)</td></tr>
+        <tr><td class="mono">Infrastructure</td><td>Sala de arquivo</td><td>Tudo o que fala com o MySQL</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <ul class="plain">
+    <li><strong>Trocar uma peça sem quebrar as outras.</strong> Se o MySQL virar outro banco, só a Infrastructure muda. O caso de uso continua igual, porque ele só conhece o contrato.</li>
+    <li><strong>Saber onde mexer.</strong> Regra de cadastro fica no caso de uso, consulta ao banco fica no repositório, formato do JSON fica na Communication.</li>
+    <li><strong>Testar sem banco.</strong> Dá para testar o caso de uso entregando a ele um repositório de mentira que cumpra o mesmo contrato.</li>
+  </ul>
+</section>
+
+</main>
+</body>
+</html>

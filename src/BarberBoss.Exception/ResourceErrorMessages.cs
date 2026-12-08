@@ -44,11 +44,11 @@ namespace BarberBoss.Exceptions
             }
         }
 
-        public static string EXPENSE_NOT_FOUND
+        public static string BILLING_NOT_FOUND
         {
             get
             {
-                return ResourceManager.GetString("EXPENSE_NOT_FOUND", resourceCulture) ?? string.Empty;
+                return ResourceManager.GetString("BILLING_NOT_FOUND", resourceCulture) ?? string.Empty;
             }
         }
     }

@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fluxo dos filtros da listagem de faturamentos</title>
+<meta name="claude:search" content="Fluxograma explicado para leigos do que acontece quando a rota GET /api/Billing é chamada com filtros, ordenação e paginação em uma API .NET em camadas. Mostra a decisão de aplicar ou pular cada filtro, a contagem do total, a ordenação, o recorte da página, a consulta ao MySQL e a escolha entre resposta 200 e 204, com analogia de barbearia.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Mesmo sistema visual do fluxo-post-billing.html: coluna única, diagrama no centro, passos com a mesma numeração. */
+:root {
+  --bg: #f3f4f8;
+  --surface: #ffffff;
+  --ink: #172038;
+  --muted: #59627e;
+  --line: #d3d8e4;
+  --req: #bf2f37;      /* ida: o pedido descendo */
+  --ret: #2253b5;      /* volta: a resposta subindo */
+  --on-mark: #ffffff;
+  --font-display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", Consolas, "Courier New", monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f131d;
+    --surface: #182030;
+    --ink: #e7eaf3;
+    --muted: #9ba4bd;
+    --line: #2d3650;
+    --req: #ff8388;
+    --ret: #84abff;
+    --on-mark: #0f131d;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f131d;
+  --surface: #182030;
+  --ink: #e7eaf3;
+  --muted: #9ba4bd;
+  --line: #2d3650;
+  --req: #ff8388;
+  --ret: #84abff;
+  --on-mark: #0f131d;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.6;
+}
+main {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 40px 20px 72px;
+  display: flex;
+  flex-direction: column;
+  gap: 48px;
+}
+h1, h2 { font-family: var(--font-display); text-wrap: balance; margin: 0; line-height: 1.15; }
+h1 { font-size: 2.1rem; font-weight: 700; }
+h2 { font-size: 1.4rem; font-weight: 600; }
+p { margin: 0; max-width: 68ch; }
+code, .mono { font-family: var(--font-mono); font-size: 0.875em; }
+header, section { display: flex; flex-direction: column; gap: 14px; }
+.lede { font-size: 1.08rem; color: var(--muted); }
+
+/* Diagrama */
+figure { margin: 0; display: flex; flex-direction: column; gap: 12px; }
+.diagram {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  overflow-x: auto;
+}
+.diagram svg { display: block; width: 100%; min-width: 760px; height: auto; color: var(--ink); }
+figcaption { color: var(--muted); font-size: 0.92rem; display: flex; flex-wrap: wrap; gap: 6px 20px; }
+.key { display: inline-flex; align-items: center; gap: 8px; }
+.swatch { width: 22px; height: 0; border-top: 3px solid; }
+.swatch.req { border-color: var(--req); }
+.swatch.ret { border-color: var(--ret); }
+.swatch.dash { border-top: 2px dashed var(--ink); }
+.swatch.diamond { width: 12px; height: 12px; border: 1.5px solid var(--ink); transform: rotate(45deg); margin: 0 5px; }
+
+.band-a { fill: currentColor; fill-opacity: 0.035; }
+.band-b { fill: currentColor; fill-opacity: 0; }
+.rule { stroke: var(--line); stroke-width: 1; }
+.layer { font-family: var(--font-display); font-size: 14px; font-weight: 600; fill: var(--ink); }
+.analogy { font-size: 12px; fill: var(--muted); }
+.box { fill: var(--surface); stroke: var(--ink); stroke-width: 1.3; }
+.box.contract { stroke-dasharray: 5 4; }
+.decision { fill: var(--surface); stroke: var(--ink); stroke-width: 1.5; }
+.name { font-size: 13px; font-weight: 600; fill: var(--ink); }
+.role { font-family: var(--font-mono); font-size: 11px; fill: var(--muted); }
+.lbl { font-size: 12px; fill: var(--ink); }
+.yes-no { font-size: 12px; font-weight: 600; fill: var(--ink); }
+.flow-req { stroke: var(--req); stroke-width: 2; fill: none; }
+.flow-req.dash { stroke-dasharray: 6 4; }
+.flow-ret { stroke: var(--ret); stroke-width: 2; fill: none; }
+.head-req { fill: var(--req); }
+.head-ret { fill: var(--ret); }
+.dot-req { fill: var(--req); }
+.badge-req { fill: var(--req); }
+.badge-ret { fill: var(--ret); }
+.badge-n { font-size: 12px; font-weight: 600; fill: var(--on-mark); }
+
+/* Passos */
+.steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.step {
+  display: grid;
+  grid-template-columns: 34px 1fr;
+  gap: 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 16px 18px;
+}
+.num {
+  width: 30px; height: 30px; border-radius: 50%;
+  display: grid; place-items: center;
+  font-weight: 600; font-size: 0.9rem;
+  color: var(--on-mark); background: var(--req);
+  font-variant-numeric: tabular-nums;
+}
+.num.ret { background: var(--ret); }
+.step-body { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.step h3 { margin: 0; font-size: 1.02rem; font-weight: 600; line-height: 1.35; }
+.where { color: var(--muted); font-size: 0.82rem; overflow-wrap: anywhere; }
+.analogia { color: var(--muted); }
+pre {
+  margin: 4px 0 0;
+  padding: 10px 12px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  overflow-x: auto;
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+
+/* Tabelas */
+.table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
+table { border-collapse: collapse; width: 100%; min-width: 560px; font-size: 0.94rem; }
+th, td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-weight: 600; color: var(--muted); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; }
+tr:last-child td { border-bottom: 0; }
+.note {
+  border-left: 3px solid var(--req);
+  padding: 4px 0 4px 14px;
+}
+ul.plain { margin: 0; padding-left: 20px; max-width: 68ch; display: flex; flex-direction: column; gap: 6px; }
+</style>
+</head>
+<body>
+<main>
+
+<header>
+  <h1>Como a API encontra os faturamentos que você pediu</h1>
+  <p class="lede">Quando você pede a lista de faturamentos, pode dizer o que quer ver: só os do barbeiro João, só os de dezembro, só os pagos com Pix. A API confere cada pedido, conta quantos registros combinam, coloca tudo em ordem e devolve uma página de cada vez. Para acompanhar, imagine um cliente pedindo ao balcão da barbearia para ver fichas do arquivo.</p>
+</header>
+
+<section>
+  <h2>O pedido em uma frase</h2>
+  <p>Tudo o que você quer ver vai no endereço da chamada, depois do <code>?</code>. Cada item é um filtro, separado por <code>&amp;</code>. O que você não escrever simplesmente não filtra nada.</p>
+  <pre>GET /api/Billing?BarberName=João&amp;StartDate=2026-12-01&amp;EndDate=2026-12-31&amp;Page=1&amp;PageSize=10</pre>
+  <p class="analogia">Na barbearia: "Me mostra os atendimentos do João em dezembro, dez fichas por vez, começando pela primeira leva."</p>
+</section>
+
+<figure>
+  <div class="diagram">
+  <svg viewBox="0 0 860 1050" role="img" aria-label="Fluxograma do GET de faturamentos: o pedido sai do Swagger, passa pelo BillingController e pelo GetAllBillingUseCase, que usa o AutoMapper para traduzir o filtro. O BillingRepository confere cada um dos nove filtros e só adiciona os preenchidos, conta o total no banco, ordena, recorta a página pedida e busca no MySQL. A resposta volta ao caso de uso, e o controller responde 200 se achou registros ou 204 se não achou nenhum.">
+    <defs>
+      <marker id="h-req" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="head-req"/></marker>
+      <marker id="h-ret" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="head-ret"/></marker>
+    </defs>
+
+    <!-- faixas das camadas -->
+    <rect class="band-b" x="0" y="0" width="860" height="90"/>
+    <rect class="band-a" x="0" y="90" width="860" height="120"/>
+    <rect class="band-b" x="0" y="210" width="860" height="120"/>
+    <rect class="band-a" x="0" y="330" width="860" height="100"/>
+    <rect class="band-b" x="0" y="430" width="860" height="520"/>
+    <rect class="band-a" x="0" y="950" width="860" height="100"/>
+    <line class="rule" x1="0" y1="90" x2="860" y2="90"/>
+    <line class="rule" x1="0" y1="210" x2="860" y2="210"/>
+    <line class="rule" x1="0" y1="330" x2="860" y2="330"/>
+    <line class="rule" x1="0" y1="430" x2="860" y2="430"/>
+    <line class="rule" x1="0" y1="950" x2="860" y2="950"/>
+    <line class="rule" x1="158" y1="0" x2="158" y2="1050"/>
+
+    <text class="layer" x="16" y="38">Você</text>
+    <text class="analogy" x="16" y="56">cliente no balcão</text>
+    <text class="layer" x="16" y="128">Api</text>
+    <text class="analogy" x="16" y="146">recepção</text>
+    <text class="layer" x="16" y="248">Application</text>
+    <text class="analogy" x="16" y="266">gerência</text>
+    <text class="layer" x="16" y="368">Domain</text>
+    <text class="analogy" x="16" y="386">descrições de cargo</text>
+    <text class="layer" x="16" y="468">Infrastructure</text>
+    <text class="analogy" x="16" y="486">equipe do arquivo</text>
+    <text class="layer" x="16" y="988">MySQL</text>
+    <text class="analogy" x="16" y="1006">o arquivo em si</text>
+
+    <!-- Você -->
+    <rect class="box" x="230" y="20" width="300" height="50" rx="6"/>
+    <text class="name" x="380" y="42" text-anchor="middle">Você pede a lista com filtros</text>
+    <text class="role" x="380" y="59" text-anchor="middle">GET /api/Billing?BarberName=João…</text>
+
+    <rect class="box" x="570" y="20" width="160" height="50" rx="6"/>
+    <text class="name" x="650" y="42" text-anchor="middle">200 OK</text>
+    <text class="role" x="650" y="59" text-anchor="middle">lista + nº de páginas</text>
+
+    <rect class="box" x="745" y="20" width="100" height="50" rx="6"/>
+    <text class="name" x="795" y="42" text-anchor="middle">204</text>
+    <text class="role" x="795" y="59" text-anchor="middle">nada achado</text>
+
+    <!-- Api -->
+    <rect class="box" x="230" y="125" width="300" height="50" rx="6"/>
+    <text class="name" x="380" y="147" text-anchor="middle">Recebe o pedido</text>
+    <text class="role" x="380" y="164" text-anchor="middle">BillingController</text>
+
+    <polygon class="decision" points="650,114 730,150 650,186 570,150"/>
+    <text class="name" x="650" y="146" text-anchor="middle">Achou algum</text>
+    <text class="name" x="650" y="162" text-anchor="middle">registro?</text>
+
+    <!-- Application -->
+    <rect class="box" x="230" y="245" width="300" height="50" rx="6"/>
+    <text class="name" x="380" y="267" text-anchor="middle">Coordena a busca</text>
+    <text class="role" x="380" y="284" text-anchor="middle">GetAllBillingUseCase</text>
+
+    <rect class="box" x="600" y="245" width="200" height="50" rx="6"/>
+    <text class="name" x="700" y="267" text-anchor="middle">Traduz o pedido</text>
+    <text class="role" x="700" y="284" text-anchor="middle">AutoMapper → BillingFilter</text>
+
+    <!-- Domain -->
+    <rect class="box contract" x="230" y="355" width="300" height="50" rx="6"/>
+    <text class="name" x="380" y="377" text-anchor="middle">Contrato: "saber filtrar"</text>
+    <text class="role" x="380" y="394" text-anchor="middle">IBillingReadOnlyRepository.Filter</text>
+
+    <!-- Infrastructure -->
+    <polygon class="decision" points="380,465 510,510 380,555 250,510"/>
+    <text class="name" x="380" y="506" text-anchor="middle">Este filtro</text>
+    <text class="name" x="380" y="522" text-anchor="middle">foi preenchido?</text>
+
+    <rect class="box" x="600" y="485" width="200" height="50" rx="6"/>
+    <text class="name" x="700" y="507" text-anchor="middle">Deixa de fora</text>
+    <text class="role" x="700" y="524" text-anchor="middle">não restringe nada</text>
+
+    <rect class="box" x="230" y="590" width="300" height="50" rx="6"/>
+    <text class="name" x="380" y="612" text-anchor="middle">Adiciona a condição</text>
+    <text class="role" x="380" y="629" text-anchor="middle">ApplyFilters → WhereIf</text>
+
+    <rect class="box" x="230" y="715" width="300" height="50" rx="6"/>
+    <text class="name" x="380" y="737" text-anchor="middle">Conta quantos combinam</text>
+    <text class="role" x="380" y="754" text-anchor="middle">CountAsync</text>
+
+    <rect class="box" x="230" y="795" width="300" height="50" rx="6"/>
+    <text class="name" x="380" y="817" text-anchor="middle">Coloca em ordem</text>
+    <text class="role" x="380" y="834" text-anchor="middle">ApplyOrdering (desempate pelo Id)</text>
+
+    <rect class="box" x="230" y="875" width="300" height="50" rx="6"/>
+    <text class="name" x="380" y="897" text-anchor="middle">Separa só a página pedida</text>
+    <text class="role" x="380" y="914" text-anchor="middle">Skip / Take</text>
+
+    <!-- MySQL -->
+    <rect class="box" x="230" y="975" width="300" height="50" rx="6"/>
+    <text class="name" x="380" y="997" text-anchor="middle">tabela Billing</text>
+    <text class="role" x="380" y="1014" text-anchor="middle">devolve só as linhas da página</text>
+
+    <!-- ida -->
+    <line class="flow-req" x1="300" y1="70" x2="300" y2="124" marker-end="url(#h-req)"/>
+    <line class="flow-req" x1="300" y1="175" x2="300" y2="244" marker-end="url(#h-req)"/>
+    <line class="flow-req" x1="530" y1="270" x2="599" y2="270" marker-end="url(#h-req)"/>
+    <line class="flow-req" x1="300" y1="295" x2="300" y2="354" marker-end="url(#h-req)"/>
+    <line class="flow-req" x1="380" y1="405" x2="380" y2="464" marker-end="url(#h-req)"/>
+
+    <!-- decisão de cada filtro -->
+    <line class="flow-req" x1="380" y1="555" x2="380" y2="589" marker-end="url(#h-req)"/>
+    <line class="flow-req" x1="510" y1="510" x2="599" y2="510" marker-end="url(#h-req)"/>
+    <line class="flow-req" x1="380" y1="640" x2="380" y2="680"/>
+    <polyline class="flow-req" points="700,535 700,680 384,680"/>
+    <circle class="dot-req" cx="380" cy="680" r="4"/>
+    <polyline class="flow-req" points="376,680 190,680 190,510 249,510" marker-end="url(#h-req)"/>
+    <line class="flow-req" x1="380" y1="680" x2="380" y2="714" marker-end="url(#h-req)"/>
+
+    <!-- contar, ordenar, recortar, buscar -->
+    <polyline class="flow-req dash" points="530,740 780,740 780,1000 531,1000" marker-end="url(#h-req)"/>
+    <line class="flow-req" x1="380" y1="765" x2="380" y2="794" marker-end="url(#h-req)"/>
+    <line class="flow-req" x1="380" y1="845" x2="380" y2="874" marker-end="url(#h-req)"/>
+    <line class="flow-req" x1="380" y1="925" x2="380" y2="974" marker-end="url(#h-req)"/>
+
+    <!-- volta -->
+    <polyline class="flow-ret" points="229,1000 172,1000 172,270 229,270" marker-end="url(#h-ret)"/>
+    <line class="flow-ret" x1="460" y1="245" x2="460" y2="176" marker-end="url(#h-ret)"/>
+    <line class="flow-ret" x1="530" y1="150" x2="569" y2="150" marker-end="url(#h-ret)"/>
+    <line class="flow-ret" x1="650" y1="114" x2="650" y2="71" marker-end="url(#h-ret)"/>
+    <polyline class="flow-ret" points="730,150 795,150 795,71" marker-end="url(#h-ret)"/>
+
+    <!-- números e rótulos -->
+    <circle class="badge-req" cx="300" cy="97" r="10"/><text class="badge-n" x="300" y="101" text-anchor="middle">1</text>
+    <text class="lbl" x="284" y="101" text-anchor="end">envia o pedido</text>
+
+    <circle class="badge-req" cx="300" cy="222" r="10"/><text class="badge-n" x="300" y="226" text-anchor="middle">2</text>
+    <text class="lbl" x="284" y="226" text-anchor="end">Execute(filtro)</text>
+
+    <circle class="badge-req" cx="565" cy="270" r="10"/><text class="badge-n" x="565" y="274" text-anchor="middle">3</text>
+
+    <circle class="badge-req" cx="300" cy="320" r="10"/><text class="badge-n" x="300" y="324" text-anchor="middle">4</text>
+    <text class="lbl" x="284" y="324" text-anchor="end">Filter(filtro)</text>
+
+    <circle class="badge-req" cx="380" cy="440" r="10"/><text class="badge-n" x="380" y="444" text-anchor="middle">5</text>
+    <text class="lbl" x="396" y="444">cumprido pelo BillingRepository</text>
+
+    <text class="yes-no" x="390" y="576">sim</text>
+    <text class="yes-no" x="545" y="502" text-anchor="middle">não</text>
+    <text class="lbl" x="200" y="672">volta para o próximo filtro</text>
+
+    <circle class="badge-req" cx="380" cy="697" r="10"/><text class="badge-n" x="380" y="701" text-anchor="middle">6</text>
+    <text class="lbl" x="396" y="701">depois do 9º filtro</text>
+
+    <text class="lbl" x="790" y="866">1ª consulta:</text>
+    <text class="lbl" x="790" y="882">COUNT</text>
+
+    <circle class="badge-req" cx="380" cy="780" r="10"/><text class="badge-n" x="380" y="784" text-anchor="middle">7</text>
+    <circle class="badge-req" cx="380" cy="860" r="10"/><text class="badge-n" x="380" y="864" text-anchor="middle">8</text>
+    <text class="lbl" x="392" y="955">2ª consulta: SELECT</text>
+
+    <circle class="badge-ret" cx="172" cy="560" r="10"/><text class="badge-n" x="172" y="564" text-anchor="middle">9</text>
+
+    <circle class="badge-ret" cx="460" cy="210" r="10"/><text class="badge-n" x="460" y="214" text-anchor="middle">10</text>
+    <text class="lbl" x="476" y="214">resposta pronta</text>
+
+    <circle class="badge-ret" cx="550" cy="150" r="10"/><text class="badge-n" x="550" y="154" text-anchor="middle">11</text>
+    <text class="yes-no" x="658" y="98">sim</text>
+    <text class="yes-no" x="762" y="142" text-anchor="middle">não</text>
+  </svg>
+  </div>
+  <figcaption>
+    <span class="key"><span class="swatch req"></span>ida do pedido</span>
+    <span class="key"><span class="swatch ret"></span>volta da resposta</span>
+    <span class="key"><span class="swatch diamond"></span>pergunta: o caminho depende da resposta</span>
+    <span class="key"><span class="swatch dash"></span>contrato (interface) ou consulta extra ao banco</span>
+  </figcaption>
+</figure>
+
+<section>
+  <h2>As onze etapas, uma por uma</h2>
+  <p>Os números são os mesmos do fluxograma.</p>
+  <ol class="steps">
+    <li class="step">
+      <span class="num">1</span>
+      <div class="step-body">
+        <h3>Você faz o pedido</h3>
+        <span class="where mono">Swagger → GET /api/Billing?…</span>
+        <p>No Swagger você preenche só os campos que quer usar e clica em <strong>Execute</strong>. Os campos vazios não são enviados.</p>
+        <p class="analogia">Na barbearia: o cliente chega ao balcão e diz o que quer ver.</p>
+      </div>
+    </li>
+    <li class="step">
+      <span class="num">2</span>
+      <div class="step-body">
+        <h3>A recepção anota o pedido e passa para a gerência</h3>
+        <span class="where mono">BarberBoss.Api / Controllers / BillingController.cs</span>
+        <p>O ASP.NET lê o endereço e monta um <code>RequestBillingFilterJson</code>. Se você não informou página, tamanho ou ordem, ele usa o padrão: página 1, 10 por página, da data mais recente para a mais antiga.</p>
+        <pre>var response = await useCase.Execute(filter);</pre>
+        <p class="analogia">Na barbearia: a recepcionista anota o pedido num papel e leva ao gerente.</p>
+      </div>
+    </li>
+    <li class="step">
+      <span class="num">3</span>
+      <div class="step-body">
+        <h3>A gerência traduz o pedido para a linguagem da casa</h3>
+        <span class="where mono">BarberBoss.Application / UseCases / Billings / GetAll / GetAllBillingUseCase.cs</span>
+        <p>O <code>RequestBillingFilterJson</code> é o formulário de quem está de fora. O <code>BillingFilter</code> é o formulário interno, que o arquivo entende. O AutoMapper copia campo por campo de um para o outro.</p>
+        <pre>var filter = _mapper.Map&lt;BillingFilter&gt;(request);</pre>
+        <p class="analogia">Na barbearia: o gerente passa o pedido do papel do balcão para a ficha de busca do arquivo.</p>
+      </div>
+    </li>
+    <li class="step">
+      <span class="num">4</span>
+      <div class="step-body">
+        <h3>A gerência pede a busca a quem sabe fazer</h3>
+        <span class="where mono">BarberBoss.Domain / Repositories / Billings / IBillingReadOnlyRepository.cs</span>
+        <p>O caso de uso não sabe falar com o banco. Ele só conhece o contrato "saber filtrar" (<code>IBillingReadOnlyRepository</code>) e chama o método <code>Filter</code>. Quem cumpre o contrato é o <code>BillingRepository</code>.</p>
+        <pre>var result = await _repository.Filter(filter);</pre>
+        <p class="analogia">Na barbearia: o gerente entrega a ficha de busca ao arquivista de plantão.</p>
+      </div>
+    </li>
+    <li class="step">
+      <span class="num">5</span>
+      <div class="step-body">
+        <h3>O arquivista confere os filtros um por um</h3>
+        <span class="where mono">BarberBoss.Infrastructure / DataAccess / Repositories / BillingRepository.cs → ApplyFilters</span>
+        <p>Para cada um dos 9 filtros, a pergunta é a mesma: <strong>foi preenchido?</strong> Se sim, entra uma condição na busca. Se não, aquele filtro é ignorado. Nada foi buscado ainda: ele está só montando a lista de condições.</p>
+        <pre>.WhereIf(!string.IsNullOrWhiteSpace(filter.BarberName),
+         billing =&gt; billing.BarberName.Contains(filter.BarberName!))</pre>
+        <p class="analogia">Na barbearia: o arquivista lê a ficha linha por linha. "Barbeiro: João", anota. "Cliente: em branco", pula. "Mês: dezembro", anota.</p>
+      </div>
+    </li>
+    <li class="step">
+      <span class="num">6</span>
+      <div class="step-body">
+        <h3>Conta quantos registros combinam</h3>
+        <span class="where mono">BillingRepository.cs → CountAsync</span>
+        <p>Com as condições prontas, a primeira pergunta vai ao banco: quantos registros combinam com tudo isso? A contagem é feita <strong>antes</strong> de separar a página, para saber o total de páginas.</p>
+        <pre>var totalItems = await query.CountAsync();</pre>
+        <p class="analogia">Na barbearia: antes de separar as fichas, o arquivista conta: "são 37 atendimentos do João em dezembro".</p>
+      </div>
+    </li>
+    <li class="step">
+      <span class="num">7</span>
+      <div class="step-body">
+        <h3>Coloca em ordem</h3>
+        <span class="where mono">BillingRepository.cs → ApplyOrdering</span>
+        <p>Ordena pelo campo escolhido (data, valor, barbeiro, serviço ou data de cadastro), do menor para o maior ou ao contrário. Quando dois registros empatam, por exemplo dois cortes no mesmo dia, o número do registro (<code>Id</code>) desempata. Sem isso, um registro poderia aparecer em duas páginas, ou em nenhuma.</p>
+        <p class="analogia">Na barbearia: o arquivista enfileira as fichas por data e, no mesmo dia, pelo número da ficha.</p>
+      </div>
+    </li>
+    <li class="step">
+      <span class="num">8</span>
+      <div class="step-body">
+        <h3>Separa só a página pedida e busca no banco</h3>
+        <span class="where mono">BillingRepository.cs → Skip / Take</span>
+        <p>Pula as páginas anteriores e pega só a quantidade pedida. Na página 2 com 10 por página, pula 10 e pega os 10 seguintes. Só agora a busca de verdade vai ao MySQL, e ele devolve apenas essas linhas.</p>
+        <pre>.Skip((filter.Page - 1) * filter.PageSize)
+.Take(filter.PageSize)</pre>
+        <p class="analogia">Na barbearia: o cliente pediu a segunda leva de 10, então o arquivista pula as 10 primeiras fichas e entrega as 10 seguintes.</p>
+      </div>
+    </li>
+    <li class="step">
+      <span class="num ret">9</span>
+      <div class="step-body">
+        <h3>O resultado volta para a gerência</h3>
+        <span class="where mono">PagedResult&lt;Billing&gt;</span>
+        <p>O repositório devolve duas coisas: os registros daquela página e o total encontrado na etapa 6.</p>
+        <p class="analogia">Na barbearia: o arquivista entrega 10 fichas e um bilhete escrito "total: 37".</p>
+      </div>
+    </li>
+    <li class="step">
+      <span class="num ret">10</span>
+      <div class="step-body">
+        <h3>A gerência monta a resposta</h3>
+        <span class="where mono">GetAllBillingUseCase.cs → ResponseBillingsJson</span>
+        <p>Cada registro é resumido (número, barbeiro e valor), e a resposta ganha informações de navegação: página atual, tamanho da página, total de registros e total de páginas. O total de páginas é a divisão do total pelo tamanho da página, arredondada para cima: 37 ÷ 10 = 4 páginas.</p>
+        <pre>TotalPages = (int)Math.Ceiling(result.TotalItems / (double)filter.PageSize)</pre>
+      </div>
+    </li>
+    <li class="step">
+      <span class="num ret">11</span>
+      <div class="step-body">
+        <h3>A recepção decide como responder</h3>
+        <span class="where mono">BillingController.cs</span>
+        <p>Última pergunta: <strong>achou algum registro?</strong> Se não achou nenhum, responde <strong>204 No Content</strong>, que significa "deu certo, mas não há nada para mostrar". Se achou, responde <strong>200 OK</strong> com a lista.</p>
+        <pre>{
+  "billings": [ { "id": 12, "barberName": "João", "amount": 45.00 }, … ],
+  "page": 1,
+  "pageSize": 10,
+  "totalItems": 37,
+  "totalPages": 4
+}</pre>
+        <p class="analogia">Na barbearia: a recepcionista entrega as fichas ao cliente, ou avisa "não encontramos nenhum atendimento assim".</p>
+      </div>
+    </li>
+  </ol>
+</section>
+
+<section>
+  <h2>O que dá para pedir</h2>
+  <p>Todos os campos são opcionais. Dá para combinar quantos quiser, e um registro só aparece se atender a <strong>todos</strong> os filtros preenchidos ao mesmo tempo.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Campo</th><th>O que faz</th><th>Exemplo</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">StartDate</td><td>A partir desta data (inclusive)</td><td class="mono">2026-12-01</td></tr>
+        <tr><td class="mono">EndDate</td><td>Até esta data (inclusive)</td><td class="mono">2026-12-31</td></tr>
+        <tr><td class="mono">BarberName</td><td>Nome do barbeiro contém este texto</td><td class="mono">João</td></tr>
+        <tr><td class="mono">ClientName</td><td>Nome do cliente contém este texto</td><td class="mono">Silva</td></tr>
+        <tr><td class="mono">ServiceName</td><td>Nome do serviço contém este texto</td><td class="mono">Barba</td></tr>
+        <tr><td class="mono">PaymentMethod</td><td>Forma de pagamento exata</td><td class="mono">Cash, CreditCard, DebitCard, Pix, EletronicTransfer</td></tr>
+        <tr><td class="mono">Status</td><td>Situação do pagamento exata</td><td class="mono">Pending, Paid, Cancelled…</td></tr>
+        <tr><td class="mono">MinAmount</td><td>Valor a partir de</td><td class="mono">30</td></tr>
+        <tr><td class="mono">MaxAmount</td><td>Valor até</td><td class="mono">100</td></tr>
+        <tr><td class="mono">Page</td><td>Qual página ver (padrão: 1)</td><td class="mono">2</td></tr>
+        <tr><td class="mono">PageSize</td><td>Quantos por página (padrão: 10)</td><td class="mono">20</td></tr>
+        <tr><td class="mono">OrderBy</td><td>Ordenar por (padrão: Date)</td><td class="mono">Date, Amount, BarberName, ServiceName, CreatedAt</td></tr>
+        <tr><td class="mono">Direction</td><td>Sentido da ordem (padrão: Desc)</td><td class="mono">Asc = crescente, Desc = decrescente</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="note">"Contém" quer dizer que basta um pedaço do nome: <code>BarberName=Jo</code> encontra João e Jorge.</p>
+</section>
+
+<section>
+  <h2>Por que o filtro aparece em tantos arquivos</h2>
+  <p>O mesmo pedido muda de formulário quando passa de uma camada para outra. Assim o arquivo (Infrastructure) nunca depende do formato que a recepção (Api) aceita.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Arquivo</th><th>Projeto</th><th>Na barbearia</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">RequestBillingFilterJson</td><td>Communication</td><td>Papel do balcão: o pedido como o cliente escreveu</td></tr>
+        <tr><td class="mono">BillingFilter</td><td>Domain</td><td>Ficha de busca: o pedido no formato que o arquivo entende</td></tr>
+        <tr><td class="mono">BillingOrderBy, SortDirection</td><td>Communication e Domain</td><td>As opções de ordem, uma cópia em cada formulário</td></tr>
+        <tr><td class="mono">PagedResult&lt;T&gt;</td><td>Domain</td><td>As fichas da página + o bilhete com o total</td></tr>
+        <tr><td class="mono">ResponseBillingsJson</td><td>Communication</td><td>O envelope que o cliente recebe no balcão</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <ul class="plain">
+    <li><strong>A API pode mudar sem mexer na busca.</strong> Se um campo do pedido mudar de nome, só o Request e o mapeamento mudam.</li>
+    <li><strong>A busca pode mudar sem mexer na API.</strong> Se o banco trocar, o <code>BillingFilter</code> e o contrato continuam iguais.</li>
+  </ul>
+</section>
+
+</main>
+</body>
+</html>

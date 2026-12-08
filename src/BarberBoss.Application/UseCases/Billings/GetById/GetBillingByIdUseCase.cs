@@ -8,24 +8,20 @@ namespace BarberBoss.Application.UseCases.Billings.GetById;
 
 public class GetBillingByIdUseCase : IGetBillingByIdUseCase
 {
-  private readonly IBillingReadOnlyRepository _billingRepository;
-  private readonly IMapper _mapper;
+    private readonly IBillingReadOnlyRepository _repository;
+    private readonly IMapper _mapper;
 
-  public GetBillingByIdUseCase(IBillingReadOnlyRepository billingRepository, IMapper mapper)
-  {
-    _billingRepository = billingRepository;
-    _mapper = mapper;
-  }
+    public GetBillingByIdUseCase(IBillingReadOnlyRepository repository, IMapper mapper)
+    {
+        _repository = repository;
+        _mapper = mapper;
+    }
 
     public async Task<ResponseBillingJson> Execute(long id)
     {
-      var result = await _billingRepository.GetById(id);
+        var billing = await _repository.GetById(id)
+            ?? throw new NotFoundException(ResourceErrorMessages.BILLING_NOT_FOUND);
 
-      if (result is null)
-      {
-          throw new NotFoundException(ResourceErrorMessages.EXPENSE_NOT_FOUND);
-      }
-
-      return _mapper.Map<ResponseBillingJson>(result);   
-  }
+        return _mapper.Map<ResponseBillingJson>(billing);
+    }
 }
