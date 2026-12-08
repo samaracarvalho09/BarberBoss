@@ -11,16 +11,15 @@ namespace BarberBoss.Application.UseCases.Reports.Pdf;
 
 public class GenerateBillingsReportPdfUseCase : IGenerateBillingsReportPdfUseCase
 {
-    private const string FONT = "Arial";
     private static readonly CultureInfo PtBr = new("pt-BR");
 
     private readonly IBillingReadOnlyRepository _repository;
 
     // Roda uma única vez: o PDFsharp precisa saber de onde tirar as fontes
-    // antes de gerar o primeiro PDF. Aqui ele usa as fontes instaladas no Windows.
+    // antes de gerar o primeiro PDF. Ele usa a Lato que está dentro do projeto.
     static GenerateBillingsReportPdfUseCase()
     {
-        GlobalFontSettings.UseWindowsFontsUnderWindows = true;
+        GlobalFontSettings.FontResolver = new ReportFontResolver();
     }
 
     public GenerateBillingsReportPdfUseCase(IBillingReadOnlyRepository repository)
@@ -63,7 +62,7 @@ public class GenerateBillingsReportPdfUseCase : IGenerateBillingsReportPdfUseCas
         document.Info.Author = BillingReportTexts.AUTHOR;
 
         var style = document.Styles["Normal"]!;
-        style.Font.Name = FONT;
+        style.Font.Name = ReportFontResolver.FONT_FAMILY;
         style.Font.Size = 9;
 
         return document;
