@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Fluxo do DELETE de faturamento</title>
-<meta name="claude:search" content="Fluxograma, mapa de dependências e passo a passo do que acontece quando a rota DELETE /api/Billing/{id} é executada em uma API .NET em camadas. Mostra o caminho do pedido pelo controller, DeleteBillingUseCase, IBillingWriteOnlyRepository, BillingRepository, UnitOfWork e MySQL, o retorno true ou false do repositório, o caso de id inexistente com NotFoundException, e quais arquivos dependem de quais, com analogia de barbearia.">
+<meta name="claude:search" content="Fluxograma, mapa de dependências e passo a passo do que acontece quando a rota DELETE /api/Billing/{id} é executada em uma API .NET em camadas. Mostra o caminho do pedido pelo controller, DeleteBillingUseCase, IBillingWriteOnlyRepository, BillingRepository, UnitOfWork e MySQL, o retorno true ou false do repositório, o caso de id inexistente com NotFoundException e o ExceptionFilter que gera o 404, e quais arquivos dependem de quais, com analogia de barbearia.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
@@ -313,7 +313,7 @@ ul.plain { margin: 0; padding-left: 20px; max-width: 68ch; display: flex; flex-d
     <circle class="badge-warn" cx="520" cy="290" r="10"/><text class="badge-n" x="520" y="294" text-anchor="middle">!</text>
     <text class="lbl warn" x="520" y="273" text-anchor="middle">false</text>
     <text class="lbl warn" x="620" y="143" text-anchor="middle">o erro sobe</text>
-    <text class="lbl warn" x="486" y="101">404*</text>
+    <text class="lbl warn" x="486" y="101">404</text>
 
     <text class="lbl" x="312" y="500">cumprido por</text>
     <text class="lbl" x="622" y="500">cumprido por</text>
@@ -332,7 +332,6 @@ ul.plain { margin: 0; padding-left: 20px; max-width: 68ch; display: flex; flex-d
     <span class="key"><span class="swatch ret"></span>volta (dados ou resposta)</span>
     <span class="key"><span class="swatch warn"></span>id não existe</span>
     <span class="key"><span class="swatch dash"></span>contrato (interface): diz o que precisa ser feito, sem dizer quem faz</span>
-    <span class="key">* hoje vira 500; veja "O que ainda falta"</span>
   </figcaption>
 </figure>
 
@@ -415,7 +414,13 @@ return true;</pre>
 {
     throw new NotFoundException(ResourceErrorMessages.BILLING_NOT_FOUND);
 }</pre>
-        <p>A exceção sobe até o controller. A ideia é que ela vire uma resposta <strong>404 Not Found</strong>, mas para isso falta uma peça. Veja "O que ainda falta".</p>
+        <p>A exceção sobe até o controller, e o <code>ExceptionFilter</code> a transforma na resposta:</p>
+        <pre>404 Not Found
+{
+  "errorMessages": [
+    "Faturamento não encontrado."
+  ]
+}</pre>
         <p class="analogia">Na barbearia: o arquivista não acha nenhuma ficha com aquele número. O gerente avisa que não há o que cancelar.</p>
       </div>
     </li>
@@ -564,8 +569,22 @@ return true;</pre>
 </section>
 
 <section>
-  <h2>O que ainda falta</h2>
-  <p class="note warn"><strong>O 404 ainda não sai como 404.</strong> A <code>NotFoundException</code> sabe seu código (<code>StatusCode = 404</code>) e sua mensagem, mas ninguém na Api lê essas informações. Sem um filtro de exceção, o ASP.NET trata o erro como inesperado e responde <strong>500</strong>. O mesmo vale para o GetById e o PUT.</p>
+  <h2>Como o erro vira resposta</h2>
+  <p>Quando um caso de uso lança uma exceção, ela sobe até o controller sem ser tratada lá. Quem a transforma em resposta é o <code>ExceptionFilter</code>, registrado no <code>Program.cs</code>. Ele vale para todas as rotas da API. No DELETE, só duas saídas são possíveis, porque não há JSON para validar.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Exceção</th><th>Quando</th><th>Resposta</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">NotFoundException</td><td>O id não existe</td><td><strong>404</strong>, "Faturamento não encontrado."</td></tr>
+        <tr><td>Qualquer outra</td><td>Erro inesperado, como o banco fora do ar</td><td><strong>500</strong>, "Erro desconhecido." O detalhe completo vai para o log do terminal.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>As exceções do projeto herdam de <code>BarberBossException</code>, e cada uma sabe o próprio código (<code>StatusCode</code>) e as próprias mensagens (<code>GetErrors()</code>). O filtro só lê essas informações e monta o <code>ResponseErrorJson</code>.</p>
+</section>
+
+<section>
+  <h2>Bom saber</h2>
   <p class="note"><strong>A exclusão é definitiva.</strong> O registro sai da tabela de verdade, sem lixeira e sem como desfazer pela API. Se um dia for preciso guardar o histórico, a alternativa é a exclusão lógica: marcar o registro como excluído (por exemplo, com um campo <code>DeletedAt</code>) em vez de removê-lo.</p>
 </section>
 

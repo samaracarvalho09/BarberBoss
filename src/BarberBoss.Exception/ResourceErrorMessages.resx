@@ -15,4 +15,25 @@
   <data name="BILLING_NOT_FOUND" xml:space="preserve">
     <value>Faturamento não encontrado.</value>
   </data>
+  <data name="AMOUNT_MUST_BE_ZERO_OR_GREATER" xml:space="preserve">
+    <value>O valor deve ser maior ou igual a zero.</value>
+  </data>
+  <data name="BARBER_NAME_REQUIRED" xml:space="preserve">
+    <value>O nome do barbeiro é obrigatório.</value>
+  </data>
+  <data name="DATE_REQUIRED" xml:space="preserve">
+    <value>A data é obrigatória.</value>
+  </data>
+  <data name="PAYMENT_METHOD_INVALID" xml:space="preserve">
+    <value>Forma de pagamento inválida.</value>
+  </data>
+  <data name="SERVICE_NAME_REQUIRED" xml:space="preserve">
+    <value>O nome do serviço é obrigatório.</value>
+  </data>
+  <data name="STATUS_INVALID" xml:space="preserve">
+    <value>Status inválido.</value>
+  </data>
+  <data name="UNKNOWN_ERROR" xml:space="preserve">
+    <value>Erro desconhecido.</value>
+  </data>
 </root>

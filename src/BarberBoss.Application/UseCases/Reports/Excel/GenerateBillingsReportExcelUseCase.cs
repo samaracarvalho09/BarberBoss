@@ -85,14 +85,14 @@ public class GenerateBillingsReportExcelUseCase : IGenerateBillingsReportExcelUs
         header.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
     }
 
-    // Soma só os faturamentos com status "Pago". É uma fórmula, então
-    // o total se atualiza se alguém mudar um status na planilha.
+    // Regra: faturamentos cancelados não entram no total do período.
+    // É uma fórmula, então o total se atualiza se alguém mudar um status na planilha.
     private static void InsertTotal(IXLWorksheet worksheet, int row, int lastDataRow)
     {
-        var paid = PaymentStatus.Paid.ToText();
+        var cancelled = PaymentStatus.Cancelled.ToText();
 
-        worksheet.Cell(row, 6).Value = BillingReportTexts.TOTAL_RECEIVED;
-        worksheet.Cell(row, 7).FormulaA1 = $"SUMIF(F2:F{lastDataRow},\"{paid}\",G2:G{lastDataRow})";
+        worksheet.Cell(row, 6).Value = BillingReportTexts.PERIOD_TOTAL;
+        worksheet.Cell(row, 7).FormulaA1 = $"SUMIF(F2:F{lastDataRow},\"<>{cancelled}\",G2:G{lastDataRow})";
         worksheet.Cell(row, 7).Style.NumberFormat.Format = CURRENCY_FORMAT;
         worksheet.Range(row, 6, row, 7).Style.Font.Bold = true;
     }

@@ -95,7 +95,7 @@ public class GenerateBillingsReportPdfUseCase : IGenerateBillingsReportPdfUseCas
         var count = section.AddParagraph($"{billings.Count} atendimento(s) no mês");
         count.Format.Font.Size = 11;
 
-        var total = section.AddParagraph($"{BillingReportTexts.TOTAL_RECEIVED}: {FormatCurrency(TotalPaid(billings))}");
+        var total = section.AddParagraph($"{BillingReportTexts.PERIOD_TOTAL}: {FormatCurrency(PeriodTotal(billings))}");
         total.Format.Font.Size = 11;
         total.Format.Font.Bold = true;
         total.Format.SpaceAfter = Unit.FromCentimeter(0.6);
@@ -152,8 +152,8 @@ public class GenerateBillingsReportPdfUseCase : IGenerateBillingsReportPdfUseCas
         total.Format.Font.Bold = true;
         total.Cells[0].MergeRight = 5;
         total.Cells[0].Format.Alignment = ParagraphAlignment.Right;
-        AddCell(total, 0, BillingReportTexts.TOTAL_RECEIVED);
-        AddCell(total, 6, FormatCurrency(TotalPaid(billings)));
+        AddCell(total, 0, BillingReportTexts.PERIOD_TOTAL);
+        AddCell(total, 6, FormatCurrency(PeriodTotal(billings)));
     }
 
     private static void AddCell(Row row, int column, string text)
@@ -163,8 +163,9 @@ public class GenerateBillingsReportPdfUseCase : IGenerateBillingsReportPdfUseCas
         cell.AddParagraph(text);
     }
 
-    private static decimal TotalPaid(List<Billing> billings) =>
-        billings.Where(billing => billing.Status == PaymentStatus.Paid).Sum(billing => billing.Amount);
+    // Regra: faturamentos cancelados não entram no total do período
+    private static decimal PeriodTotal(List<Billing> billings) =>
+        billings.Where(billing => billing.Status != PaymentStatus.Cancelled).Sum(billing => billing.Amount);
 
     private static string FormatCurrency(decimal value) => value.ToString("C", PtBr);
 

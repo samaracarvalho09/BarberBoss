@@ -13,7 +13,7 @@ public static class BillingReportTexts
     public const string PAYMENT_METHOD = "Pagamento";
     public const string STATUS = "Status";
     public const string AMOUNT = "Valor";
-    public const string TOTAL_RECEIVED = "Total recebido (pagos)";
+    public const string PERIOD_TOTAL = "Total do período (sem cancelados)";
 
     public static string ToText(this PaymentMethod paymentMethod) => paymentMethod switch
     {

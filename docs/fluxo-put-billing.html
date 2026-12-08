@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Fluxo do PUT de faturamento</title>
-<meta name="claude:search" content="Fluxograma, mapa de dependências e passo a passo do que acontece quando a rota PUT /api/Billing/{id} é executada em uma API .NET em camadas. Mostra o caminho do pedido pelo controller, UpdateBillingUseCase, AutoMapper, IBillingUpdateOnlyRepository, BillingRepository, UnitOfWork e MySQL, o caso de id inexistente com NotFoundException, e quais arquivos dependem de quais, com analogia de barbearia.">
+<meta name="claude:search" content="Fluxograma, mapa de dependências e passo a passo do que acontece quando a rota PUT /api/Billing/{id} é executada em uma API .NET em camadas. Mostra o caminho do pedido pelo controller, UpdateBillingUseCase, AutoMapper, IBillingUpdateOnlyRepository, BillingRepository, UnitOfWork e MySQL, a validação do pedido, o caso de id inexistente, o ExceptionFilter que gera 400 e 404, e quais arquivos dependem de quais, com analogia de barbearia.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
@@ -188,7 +188,7 @@ ul.plain { margin: 0; padding-left: 20px; max-width: 68ch; display: flex; flex-d
 
 <figure>
   <div class="diagram">
-  <svg viewBox="0 0 780 810" role="img" aria-label="Fluxo do PUT: o pedido sai do Swagger, passa pelo BillingController e pelo UpdateBillingUseCase. O caso de uso busca o faturamento pelo repositório, que faz um SELECT e devolve o registro encontrado. Depois o caso de uso copia os dados novos com o AutoMapper, marca como alterado e confirma com o UnitOfWork, que só então grava um UPDATE na tabela Billing. A resposta 204 volta ao Swagger. Se o id não existe, o caso de uso lança NotFoundException, que sobe até o controller.">
+  <svg viewBox="0 0 780 810" role="img" aria-label="Fluxo do PUT: o pedido sai do Swagger, passa pelo BillingController e pelo UpdateBillingUseCase. O caso de uso valida o pedido e busca o faturamento pelo repositório, que faz um SELECT e devolve o registro encontrado. Depois o caso de uso copia os dados novos com o AutoMapper, marca como alterado e confirma com o UnitOfWork, que só então grava um UPDATE na tabela Billing. A resposta 204 volta ao Swagger. Se o pedido é inválido, o caso de uso lança ErrorOnValidationException; se o id não existe, lança NotFoundException. As duas sobem até o controller e viram as respostas 400 e 404.">
     <defs>
       <marker id="h-req" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="head-req"/></marker>
       <marker id="h-ret" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="head-ret"/></marker>
@@ -239,9 +239,11 @@ ul.plain { margin: 0; padding-left: 20px; max-width: 68ch; display: flex; flex-d
     <text class="name" x="655" y="252" text-anchor="middle">AutoMapper</text>
     <text class="role" x="655" y="268" text-anchor="middle">copia o pedido no registro</text>
 
-    <rect class="box warn" x="560" y="312" width="190" height="46" rx="6"/>
-    <text class="name" x="655" y="332" text-anchor="middle">NotFoundException</text>
-    <text class="role" x="655" y="348" text-anchor="middle">lançada se o id não existe</text>
+    <rect class="box warn" x="555" y="298" width="200" height="74" rx="6"/>
+    <text class="name" x="655" y="315" text-anchor="middle" style="font-size:11.5px">ErrorOnValidationException</text>
+    <text class="role" x="655" y="329" text-anchor="middle">400: pedido inválido</text>
+    <text class="name" x="655" y="349" text-anchor="middle" style="font-size:11.5px">NotFoundException</text>
+    <text class="role" x="655" y="363" text-anchor="middle">404: id não existe</text>
 
     <rect class="box contract" x="170" y="425" width="230" height="50" rx="6"/>
     <text class="name" x="285" y="447" text-anchor="middle">IBillingUpdateOnlyRepository</text>
@@ -289,9 +291,9 @@ ul.plain { margin: 0; padding-left: 20px; max-width: 68ch; display: flex; flex-d
     <line class="flow-ret" x1="380" y1="255" x2="380" y2="176" marker-end="url(#h-ret)"/>
     <line class="flow-ret" x1="380" y1="125" x2="380" y2="71" marker-end="url(#h-ret)"/>
 
-    <!-- erro: id não existe -->
-    <polyline class="flow-warn" points="480,290 520,290 520,335 559,335" marker-end="url(#h-warn)"/>
-    <polyline class="flow-warn" points="750,335 766,335 766,150 481,150" marker-end="url(#h-warn)"/>
+    <!-- erro: pedido inválido ou id não existe -->
+    <polyline class="flow-warn" points="480,290 520,290 520,335 554,335" marker-end="url(#h-warn)"/>
+    <polyline class="flow-warn" points="755,335 766,335 766,150 481,150" marker-end="url(#h-warn)"/>
     <line class="flow-warn" x1="470" y1="125" x2="470" y2="71" marker-end="url(#h-warn)"/>
 
     <!-- números e rótulos -->
@@ -324,7 +326,7 @@ ul.plain { margin: 0; padding-left: 20px; max-width: 68ch; display: flex; flex-d
 
     <circle class="badge-warn" cx="520" cy="312" r="10"/><text class="badge-n" x="520" y="316" text-anchor="middle">!</text>
     <text class="lbl warn" x="620" y="143" text-anchor="middle">o erro sobe</text>
-    <text class="lbl warn" x="486" y="101">404*</text>
+    <text class="lbl warn" x="486" y="101">400 / 404</text>
 
     <text class="lbl" x="297" y="500">cumprido por</text>
     <text class="lbl" x="622" y="500">cumprido por</text>
@@ -340,9 +342,8 @@ ul.plain { margin: 0; padding-left: 20px; max-width: 68ch; display: flex; flex-d
   <figcaption>
     <span class="key"><span class="swatch req"></span>ida do pedido</span>
     <span class="key"><span class="swatch ret"></span>volta (dados ou resposta)</span>
-    <span class="key"><span class="swatch warn"></span>id não existe</span>
+    <span class="key"><span class="swatch warn"></span>pedido inválido ou id não existe</span>
     <span class="key"><span class="swatch dash"></span>contrato (interface): diz o que precisa ser feito, sem dizer quem faz</span>
-    <span class="key">* hoje vira 500; veja "O que ainda falta"</span>
   </figcaption>
 </figure>
 
@@ -383,9 +384,11 @@ ul.plain { margin: 0; padding-left: 20px; max-width: 68ch; display: flex; flex-d
     <li class="step">
       <span class="num">3</span>
       <div class="step-body">
-        <h3>O caso de uso busca o faturamento que já existe</h3>
+        <h3>O caso de uso valida o pedido e busca o faturamento que já existe</h3>
         <span class="where mono">BarberBoss.Application / UseCases / Billings / Update / UpdateBillingUseCase.cs</span>
-        <p>O caso de uso pede ao contrato <code>IBillingUpdateOnlyRepository</code> o faturamento com aquele id. Quem cumpre é o <code>BillingRepository</code>, que faz um <code>SELECT</code> no banco. O registro encontrado faz o caminho de volta (setas azuis com o número 3) e chega ao caso de uso como um objeto <code>billing</code>. Só com ele em mãos o fluxo segue para o passo 4. Se não vier nada, o caminho para aqui (veja o passo <strong>!</strong> abaixo).</p>
+        <p>Antes de tudo, o caso de uso confere o pedido com o <code>BillingValidator</code>: data informada, nome do barbeiro e do serviço preenchidos, valor maior ou igual a zero, forma de pagamento e status válidos. Se algo estiver errado, o caminho para aqui, sem nem ir ao banco (veja o passo <strong>!</strong> abaixo).</p>
+        <pre>Validate(request);</pre>
+        <p>Com o pedido aprovado, o caso de uso pede ao contrato <code>IBillingUpdateOnlyRepository</code> o faturamento com aquele id. Quem cumpre é o <code>BillingRepository</code>, que faz um <code>SELECT</code> no banco. O registro encontrado faz o caminho de volta (setas azuis com o número 3) e chega ao caso de uso como um objeto <code>billing</code>. Só com ele em mãos o fluxo segue para o passo 4. Se não vier nada, o caminho também para aqui.</p>
         <pre>var billing = await _repository.GetById(id)
     ?? throw new NotFoundException(ResourceErrorMessages.BILLING_NOT_FOUND);</pre>
         <p>Esse <code>GetById</code> é diferente do usado na rota de consulta: ele <strong>não</strong> usa <code>AsNoTracking()</code>. Assim o <code>DbContext</code> fica de olho no registro e percebe tudo o que for mudado nele.</p>
@@ -436,11 +439,22 @@ billing.UpdatedAt = DateTime.UtcNow;</pre>
     <li class="step">
       <span class="num warn">!</span>
       <div class="step-body">
-        <h3>Quando o id não existe</h3>
-        <span class="where mono">UpdateBillingUseCase.cs → NotFoundException</span>
-        <p>Se o <code>GetById</code> não encontra o faturamento, o caso de uso lança uma <code>NotFoundException</code> com a mensagem "Faturamento não encontrado.". As etapas 4, 5 e 6 não acontecem, então nada é alterado no banco.</p>
-        <p>A exceção sobe até o controller. A ideia é que ela vire uma resposta <strong>404 Not Found</strong>, mas para isso falta uma peça. Veja "O que ainda falta".</p>
-        <p class="analogia">Na barbearia: o arquivista procura e não acha nenhuma ficha com aquele número. O gerente devolve o pedido sem mexer em nada.</p>
+        <h3>Quando o pedido não passa</h3>
+        <span class="where mono">UpdateBillingUseCase.cs → ErrorOnValidationException ou NotFoundException</span>
+        <p>O caminho de erro tem duas saídas. Nas duas, nada é alterado no banco:</p>
+        <ul class="plain">
+          <li><strong>Pedido inválido → 400 Bad Request.</strong> O <code>BillingValidator</code> encontrou problemas, e o caso de uso lança uma <code>ErrorOnValidationException</code> com todas as mensagens de uma vez. Isso acontece antes do passo 3, então nem o <code>SELECT</code> roda.</li>
+          <li><strong>Id inexistente → 404 Not Found.</strong> O <code>GetById</code> não encontrou o faturamento, e o caso de uso lança uma <code>NotFoundException</code> com a mensagem "Faturamento não encontrado.". Os passos 4, 5 e 6 não acontecem.</li>
+        </ul>
+        <p>A exceção sobe até o controller, e o <code>ExceptionFilter</code> a transforma na resposta. Um pedido sem data e com valor negativo, por exemplo, recebe:</p>
+        <pre>400 Bad Request
+{
+  "errorMessages": [
+    "A data é obrigatória.",
+    "O valor deve ser maior ou igual a zero."
+  ]
+}</pre>
+        <p class="analogia">Na barbearia: o gerente devolve a ficha apontando o que está faltando, ou avisa que não existe ficha com aquele número. Nos dois casos, a gaveta fica como estava.</p>
       </div>
     </li>
   </ol>
@@ -451,7 +465,7 @@ billing.UpdatedAt = DateTime.UtcNow;</pre>
   <p>O diagrama de cima mostra o <strong>caminho</strong> de um pedido. Este mostra os <strong>arquivos</strong>: cada seta sai de quem precisa conhecer o outro para funcionar.</p>
   <figure>
     <div class="diagram">
-    <svg viewBox="0 0 900 790" role="img" aria-label="Mapa de dependências da rota de atualização. O BillingController usa IUpdateBillingUseCase, RequestBillingJson e ResponseErrorJson. UpdateBillingUseCase implementa IUpdateBillingUseCase e usa RequestBillingJson, IMapper, NotFoundException, ResourceErrorMessages, IBillingUpdateOnlyRepository e IUnitOfWork. BillingRepository implementa IBillingUpdateOnlyRepository, UnitOfWork implementa IUnitOfWork, e ambos usam o BarberBossDbContext. O DependencyInjectionExtension da Application registra a dupla do caso de uso, e o da Infrastructure registra a dupla do repositório.">
+    <svg viewBox="0 0 900 790" role="img" aria-label="Mapa de dependências da rota de atualização. O BillingController usa IUpdateBillingUseCase, RequestBillingJson e ResponseErrorJson. UpdateBillingUseCase implementa IUpdateBillingUseCase e usa RequestBillingJson, IMapper, BillingValidator, NotFoundException, ErrorOnValidationException, ResourceErrorMessages, IBillingUpdateOnlyRepository e IUnitOfWork. BillingRepository implementa IBillingUpdateOnlyRepository, UnitOfWork implementa IUnitOfWork, e ambos usam o BarberBossDbContext. O DependencyInjectionExtension da Application registra a dupla do caso de uso, e o da Infrastructure registra a dupla do repositório.">
       <defs>
         <marker id="h-use" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="head-use"/></marker>
         <marker id="h-impl" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M1 1 L11 6 L1 11 z" class="head-impl"/></marker>
@@ -497,13 +511,16 @@ billing.UpdatedAt = DateTime.UtcNow;</pre>
       <rect class="box" x="165" y="300" width="140" height="50" rx="6"/>
       <text class="name" x="235" y="322" text-anchor="middle">IMapper</text>
       <text class="role" x="235" y="339" text-anchor="middle">AutoMapping</text>
-      <rect class="box di" x="650" y="275" width="230" height="50" rx="6"/>
-      <text class="name" x="765" y="297" text-anchor="middle">DependencyInjection</text>
-      <text class="name" x="765" y="314" text-anchor="middle">Extension</text>
+      <rect class="box" x="572" y="300" width="124" height="44" rx="6"/>
+      <text class="name" x="634" y="326" text-anchor="middle">BillingValidator</text>
+      <rect class="box di" x="705" y="275" width="180" height="50" rx="6"/>
+      <text class="name" x="795" y="297" text-anchor="middle">DependencyInjection</text>
+      <text class="name" x="795" y="314" text-anchor="middle">Extension</text>
 
       <!-- Exception -->
-      <rect class="box" x="160" y="425" width="170" height="50" rx="6"/>
-      <text class="name" x="245" y="455" text-anchor="middle">NotFoundException</text>
+      <rect class="box" x="155" y="415" width="215" height="70" rx="6"/>
+      <text class="name" x="262" y="444" text-anchor="middle">NotFoundException</text>
+      <text class="name" x="262" y="466" text-anchor="middle">ErrorOnValidationException</text>
       <rect class="box" x="600" y="425" width="220" height="50" rx="6"/>
       <text class="name" x="710" y="455" text-anchor="middle">ResourceErrorMessages</text>
 
@@ -531,7 +548,8 @@ billing.UpdatedAt = DateTime.UtcNow;</pre>
       <line class="dep-use" x1="370" y1="225" x2="330" y2="176" marker-end="url(#h-use)"/>
       <polyline class="dep-use" points="340,325 320,300 320,190 250,176" marker-end="url(#h-use)"/>
       <line class="dep-use" x1="330" y1="337" x2="306" y2="337" marker-end="url(#h-use)"/>
-      <line class="dep-use" x1="345" y1="375" x2="270" y2="424" marker-end="url(#h-use)"/>
+      <line class="dep-use" x1="345" y1="375" x2="270" y2="414" marker-end="url(#h-use)"/>
+      <line class="dep-use" x1="550" y1="335" x2="571" y2="335" marker-end="url(#h-use)"/>
       <line class="dep-use" x1="530" y1="375" x2="680" y2="424" marker-end="url(#h-use)"/>
       <polyline class="dep-use" points="400,375 400,500 300,500 300,524" marker-end="url(#h-use)"/>
       <polyline class="dep-use" points="480,375 480,490 530,490 530,524" marker-end="url(#h-use)"/>
@@ -544,8 +562,8 @@ billing.UpdatedAt = DateTime.UtcNow;</pre>
       <line class="dep-impl" x1="600" y1="625" x2="600" y2="576" marker-end="url(#h-impl)"/>
 
       <!-- registra no DI -->
-      <polyline class="dep-di" points="700,275 700,250 551,250" marker-end="url(#h-di)"/>
-      <polyline class="dep-di" points="700,325 700,350 551,350" marker-end="url(#h-di)"/>
+      <polyline class="dep-di" points="760,275 760,250 551,250" marker-end="url(#h-di)"/>
+      <polyline class="dep-di" points="760,325 760,365 551,365" marker-end="url(#h-di)"/>
       <line class="dep-di" x1="700" y1="650" x2="671" y2="650" marker-end="url(#h-di)"/>
       <polyline class="dep-di" points="790,625 790,550 671,550" marker-end="url(#h-di)"/>
     </svg>
@@ -556,16 +574,17 @@ billing.UpdatedAt = DateTime.UtcNow;</pre>
       <span class="key"><span class="swatch dot"></span>registra no DI (diz quem ocupa o cargo)</span>
     </figcaption>
   </figure>
-  <p>Repare em duas coisas:</p>
+  <p>Repare em três coisas:</p>
   <ul class="plain">
     <li><strong>As duas interfaces não se conhecem.</strong> Quem usa o <code>IBillingUpdateOnlyRepository</code> é a <em>classe</em> <code>UpdateBillingUseCase</code>, no construtor dela. A interface <code>IUpdateBillingUseCase</code> só declara o método <code>Execute</code>.</li>
     <li><strong>Nenhuma seta sai da Application para a Infrastructure.</strong> O caso de uso só conhece os contratos do Domain. Quem liga o contrato ao <code>BillingRepository</code> é o <code>DependencyInjectionExtension</code> da Infrastructure. É por isso que dá para trocar o banco sem mexer no caso de uso.</li>
+    <li><strong>O <code>BillingValidator</code> fica fora do DI.</strong> Ele é uma classe simples, sem dependências próprias, então o caso de uso o cria na hora com <code>new BillingValidator()</code>. Ele também lê o <code>RequestBillingJson</code> e as mensagens do <code>ResourceErrorMessages</code>; essas duas setas ficaram de fora para não poluir o mapa.</li>
   </ul>
 </section>
 
 <section>
   <h2>Quem ocupa cada cargo</h2>
-  <p>Como no POST, nenhuma classe cria a outra com <code>new</code>. Cada uma pede no construtor o cargo de que precisa, e o .NET entrega quem foi escalado para ele quando a API inicia.</p>
+  <p>Como no POST, quase nenhuma classe cria outra com <code>new</code>. A exceção é o <code>BillingValidator</code>, explicado acima. As demais pedem no construtor o cargo de que precisa, e o .NET entrega quem foi escalado para ele quando a API inicia.</p>
   <div class="table-wrap">
     <table>
       <thead><tr><th>Cargo (interface)</th><th>Quem ocupa (classe)</th><th>Onde é escalado</th></tr></thead>
@@ -587,20 +606,32 @@ billing.UpdatedAt = DateTime.UtcNow;</pre>
       <thead><tr><th></th><th>POST (cadastrar)</th><th>PUT (atualizar)</th></tr></thead>
       <tbody>
         <tr><td>URL</td><td class="mono">/api/Billing</td><td class="mono">/api/Billing/{id}</td></tr>
+        <tr><td>Validação</td><td><code>BillingValidator</code></td><td><code>BillingValidator</code>, antes da busca</td></tr>
         <tr><td>Busca antes?</td><td>Não</td><td>Sim, pelo id</td></tr>
         <tr><td>AutoMapper</td><td>Cria um <code>Billing</code> novo</td><td>Escreve por cima do <code>Billing</code> encontrado</td></tr>
         <tr><td>Repositório</td><td><code>Add</code></td><td><code>GetById</code> e <code>Update</code></td></tr>
         <tr><td>No banco</td><td><code>INSERT</code></td><td><code>SELECT</code> e depois <code>UPDATE</code></td></tr>
         <tr><td>Resposta</td><td>201 Created, com corpo</td><td>204 No Content, sem corpo</td></tr>
+        <tr><td>Erros possíveis</td><td>400</td><td>400 e 404</td></tr>
       </tbody>
     </table>
   </div>
 </section>
 
 <section>
-  <h2>O que ainda falta</h2>
-  <p class="note warn"><strong>O 404 ainda não sai como 404.</strong> A <code>NotFoundException</code> sabe seu código (<code>StatusCode = 404</code>) e sua mensagem, mas ninguém na Api lê essas informações. Sem um filtro de exceção, o ASP.NET trata o erro como inesperado e responde <strong>500</strong>. O filtro pegaria qualquer <code>BarberBossException</code> e montaria o <code>ResponseErrorJson</code> com o código certo.</p>
-  <p class="note warn"><strong>Não há validação do pedido.</strong> Hoje dá para salvar valor negativo ou nome de barbeiro vazio. A validação rodaria antes do passo 3 e lançaria <code>ErrorOnValidationException</code>, que vira <strong>400 Bad Request</strong> quando o filtro existir. Isso vale para o POST também.</p>
+  <h2>Como o erro vira resposta</h2>
+  <p>Quando um caso de uso lança uma exceção, ela sobe até o controller sem ser tratada lá. Quem a transforma em resposta é o <code>ExceptionFilter</code>, registrado no <code>Program.cs</code>. Ele vale para todas as rotas da API.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Exceção</th><th>Quando</th><th>Resposta</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">ErrorOnValidationException</td><td>O pedido não passou no <code>BillingValidator</code></td><td><strong>400</strong>, com todas as mensagens</td></tr>
+        <tr><td class="mono">NotFoundException</td><td>O id não existe</td><td><strong>404</strong>, "Faturamento não encontrado."</td></tr>
+        <tr><td>Qualquer outra</td><td>Erro inesperado, como o banco fora do ar</td><td><strong>500</strong>, "Erro desconhecido." O detalhe completo vai para o log do terminal.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>As exceções do projeto herdam de <code>BarberBossException</code>, e cada uma sabe o próprio código (<code>StatusCode</code>) e as próprias mensagens (<code>GetErrors()</code>). O filtro só lê essas informações e monta o <code>ResponseErrorJson</code>.</p>
 </section>
 
 </main>
