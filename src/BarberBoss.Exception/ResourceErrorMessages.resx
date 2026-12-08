@@ -25,15 +25,48 @@
     <value>A data é obrigatória.</value>
   </data>
   <data name="PAYMENT_METHOD_INVALID" xml:space="preserve">
-    <value>Forma de pagamento inválida.</value>
+    <value>A forma de pagamento deve ser um número de 0 a 4: 0 Dinheiro, 1 Cartão de crédito, 2 Cartão de débito, 3 Pix, 4 Transferência.</value>
   </data>
   <data name="SERVICE_NAME_REQUIRED" xml:space="preserve">
     <value>O nome do serviço é obrigatório.</value>
   </data>
   <data name="STATUS_INVALID" xml:space="preserve">
-    <value>Status inválido.</value>
+    <value>O status deve ser um número de 0 a 7: 0 Pendente, 1 Processando, 2 Pago, 3 Recusado, 4 Cancelado, 5 Falhou, 6 Reembolsado, 7 Expirado.</value>
   </data>
   <data name="UNKNOWN_ERROR" xml:space="preserve">
-    <value>Erro desconhecido.</value>
+    <value>Ocorreu um erro inesperado. Tente novamente em instantes.</value>
+  </data>
+  <data name="DATABASE_UNAVAILABLE" xml:space="preserve">
+    <value>Não foi possível acessar o banco de dados. Tente novamente em instantes.</value>
+  </data>
+  <data name="INVALID_DATE_FORMAT" xml:space="preserve">
+    <value>O campo '{0}' deve ser uma data no formato ano-mês-dia, por exemplo 2026-12-08.</value>
+  </data>
+  <data name="INVALID_FIELD_VALUE" xml:space="preserve">
+    <value>O campo '{0}' tem um valor inválido.</value>
+  </data>
+  <data name="INVALID_JSON_BODY" xml:space="preserve">
+    <value>O corpo da requisição está vazio ou não é um JSON válido.</value>
+  </data>
+  <data name="MIN_AMOUNT_GREATER_THAN_MAX_AMOUNT" xml:space="preserve">
+    <value>O valor mínimo não pode ser maior que o valor máximo.</value>
+  </data>
+  <data name="METHOD_NOT_ALLOWED" xml:space="preserve">
+    <value>Este método HTTP não é aceito nesta rota.</value>
+  </data>
+  <data name="PAGE_MUST_BE_GREATER_THAN_ZERO" xml:space="preserve">
+    <value>A página deve ser maior ou igual a 1.</value>
+  </data>
+  <data name="PAGE_SIZE_OUT_OF_RANGE" xml:space="preserve">
+    <value>O tamanho da página deve ficar entre 1 e 100.</value>
+  </data>
+  <data name="ROUTE_NOT_FOUND" xml:space="preserve">
+    <value>Rota não encontrada. Confira o endereço e o método HTTP.</value>
+  </data>
+  <data name="START_DATE_AFTER_END_DATE" xml:space="preserve">
+    <value>A data inicial não pode ser depois da data final.</value>
+  </data>
+  <data name="UNSUPPORTED_MEDIA_TYPE" xml:space="preserve">
+    <value>Envie o corpo da requisição em JSON, com o cabeçalho Content-Type: application/json.</value>
   </data>
 </root>

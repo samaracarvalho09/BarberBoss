@@ -28,6 +28,7 @@ public class BillingController : ControllerBase
     [HttpGet]
     [ProducesResponseType(typeof(ResponseBillingsJson), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ResponseErrorJson), StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> GetAllBilling(
         [FromServices] IGetAllBillingUseCase useCase,
         [FromQuery] RequestBillingFilterJson filter)

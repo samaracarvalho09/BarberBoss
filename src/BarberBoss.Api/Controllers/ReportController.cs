@@ -1,7 +1,9 @@
 using System.Net.Mime;
 using BarberBoss.Application.UseCases.Reports.Excel;
 using BarberBoss.Application.UseCases.Reports.Pdf;
+using BarberBoss.Communication.Responses;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 
 namespace BarberBoss.Api.Controllers;
 
@@ -15,9 +17,10 @@ public class ReportController : ControllerBase
     [HttpGet("excel")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ResponseErrorJson), StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> GetExcel(
         [FromServices] IGenerateBillingsReportExcelUseCase useCase,
-        [FromQuery] DateOnly month)
+        [FromQuery, BindRequired] DateOnly month)
     {
         var file = await useCase.Execute(month);
 
@@ -33,9 +36,10 @@ public class ReportController : ControllerBase
     [HttpGet("pdf")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ResponseErrorJson), StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> GetPdf(
         [FromServices] IGenerateBillingsReportPdfUseCase useCase,
-        [FromQuery] DateOnly month)
+        [FromQuery, BindRequired] DateOnly month)
     {
         var file = await useCase.Execute(month);
 

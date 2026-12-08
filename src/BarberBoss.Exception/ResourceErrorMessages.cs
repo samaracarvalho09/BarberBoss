@@ -107,5 +107,93 @@ namespace BarberBoss.Exception
                 return ResourceManager.GetString("UNKNOWN_ERROR", resourceCulture) ?? string.Empty;
             }
         }
+
+        public static string DATABASE_UNAVAILABLE
+        {
+            get
+            {
+                return ResourceManager.GetString("DATABASE_UNAVAILABLE", resourceCulture) ?? string.Empty;
+            }
+        }
+
+        public static string INVALID_DATE_FORMAT
+        {
+            get
+            {
+                return ResourceManager.GetString("INVALID_DATE_FORMAT", resourceCulture) ?? string.Empty;
+            }
+        }
+
+        public static string INVALID_FIELD_VALUE
+        {
+            get
+            {
+                return ResourceManager.GetString("INVALID_FIELD_VALUE", resourceCulture) ?? string.Empty;
+            }
+        }
+
+        public static string INVALID_JSON_BODY
+        {
+            get
+            {
+                return ResourceManager.GetString("INVALID_JSON_BODY", resourceCulture) ?? string.Empty;
+            }
+        }
+
+        public static string MIN_AMOUNT_GREATER_THAN_MAX_AMOUNT
+        {
+            get
+            {
+                return ResourceManager.GetString("MIN_AMOUNT_GREATER_THAN_MAX_AMOUNT", resourceCulture) ?? string.Empty;
+            }
+        }
+
+        public static string METHOD_NOT_ALLOWED
+        {
+            get
+            {
+                return ResourceManager.GetString("METHOD_NOT_ALLOWED", resourceCulture) ?? string.Empty;
+            }
+        }
+
+        public static string PAGE_MUST_BE_GREATER_THAN_ZERO
+        {
+            get
+            {
+                return ResourceManager.GetString("PAGE_MUST_BE_GREATER_THAN_ZERO", resourceCulture) ?? string.Empty;
+            }
+        }
+
+        public static string PAGE_SIZE_OUT_OF_RANGE
+        {
+            get
+            {
+                return ResourceManager.GetString("PAGE_SIZE_OUT_OF_RANGE", resourceCulture) ?? string.Empty;
+            }
+        }
+
+        public static string ROUTE_NOT_FOUND
+        {
+            get
+            {
+                return ResourceManager.GetString("ROUTE_NOT_FOUND", resourceCulture) ?? string.Empty;
+            }
+        }
+
+        public static string START_DATE_AFTER_END_DATE
+        {
+            get
+            {
+                return ResourceManager.GetString("START_DATE_AFTER_END_DATE", resourceCulture) ?? string.Empty;
+            }
+        }
+
+        public static string UNSUPPORTED_MEDIA_TYPE
+        {
+            get
+            {
+                return ResourceManager.GetString("UNSUPPORTED_MEDIA_TYPE", resourceCulture) ?? string.Empty;
+            }
+        }
     }
 }

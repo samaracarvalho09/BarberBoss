@@ -1,12 +1,12 @@
-using BarberBoss.Api.Filters;
+using BarberBoss.Api.Errors;
 using BarberBoss.Infrastructure;
 using BarberBoss.Application;
 
 
 var builder = WebApplication.CreateBuilder(args);
 
-// O ExceptionFilter transforma as exceções do projeto em respostas 400, 404 ou 500
-builder.Services.AddControllers(options => options.Filters.Add<ExceptionFilter>());
+// Tratamento de erros: todas as respostas de erro saem no formato { "errorMessages": [...] }
+builder.Services.AddControllers().AddErrorHandling();
 
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
@@ -17,6 +17,8 @@ builder.Services.AddApplication();
 
 
 var app = builder.Build();
+
+app.UseErrorHandling();
 
 if (app.Environment.IsDevelopment())
 {
