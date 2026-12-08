@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fluxo do PUT de faturamento</title>
+<meta name="claude:search" content="Fluxograma, mapa de dependências e passo a passo do que acontece quando a rota PUT /api/Billing/{id} é executada em uma API .NET em camadas. Mostra o caminho do pedido pelo controller, UpdateBillingUseCase, AutoMapper, IBillingUpdateOnlyRepository, BillingRepository, UnitOfWork e MySQL, o caso de id inexistente com NotFoundException, e quais arquivos dependem de quais, com analogia de barbearia.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Mesmo sistema visual do fluxo-post-billing.html. Novidades: cor de erro (--warn) e o mapa de dependências. */
+:root {
+  --bg: #f3f4f8;
+  --surface: #ffffff;
+  --ink: #172038;
+  --muted: #59627e;
+  --line: #d3d8e4;
+  --req: #bf2f37;      /* ida: o pedido descendo */
+  --ret: #2253b5;      /* volta: a resposta subindo */
+  --warn: #a35a00;     /* caminho de erro */
+  --on-mark: #ffffff;
+  --font-display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", Consolas, "Courier New", monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f131d;
+    --surface: #182030;
+    --ink: #e7eaf3;
+    --muted: #9ba4bd;
+    --line: #2d3650;
+    --req: #ff8388;
+    --ret: #84abff;
+    --warn: #f2b25c;
+    --on-mark: #0f131d;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f131d;
+  --surface: #182030;
+  --ink: #e7eaf3;
+  --muted: #9ba4bd;
+  --line: #2d3650;
+  --req: #ff8388;
+  --ret: #84abff;
+  --warn: #f2b25c;
+  --on-mark: #0f131d;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.6;
+}
+main {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 40px 20px 72px;
+  display: flex;
+  flex-direction: column;
+  gap: 48px;
+}
+h1, h2 { font-family: var(--font-display); text-wrap: balance; margin: 0; line-height: 1.15; }
+h1 { font-size: 2.1rem; font-weight: 700; }
+h2 { font-size: 1.4rem; font-weight: 600; }
+p { margin: 0; max-width: 68ch; }
+code, .mono { font-family: var(--font-mono); font-size: 0.875em; }
+header, section { display: flex; flex-direction: column; gap: 14px; }
+.lede { font-size: 1.08rem; color: var(--muted); }
+
+/* Diagramas */
+figure { margin: 0; display: flex; flex-direction: column; gap: 12px; }
+.diagram {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  overflow-x: auto;
+}
+.diagram svg { display: block; width: 100%; min-width: 720px; height: auto; color: var(--ink); }
+figcaption { color: var(--muted); font-size: 0.92rem; display: flex; flex-wrap: wrap; gap: 6px 20px; }
+.key { display: inline-flex; align-items: center; gap: 8px; }
+.swatch { width: 22px; height: 0; border-top: 3px solid; }
+.swatch.req { border-color: var(--req); }
+.swatch.ret { border-color: var(--ret); }
+.swatch.warn { border-color: var(--warn); }
+.swatch.dash { border-top: 2px dashed var(--ink); }
+.swatch.use { border-top: 2px solid var(--ink); }
+.swatch.dot { border-top: 2px dotted var(--muted); }
+
+.band-a { fill: currentColor; fill-opacity: 0.035; }
+.band-b { fill: currentColor; fill-opacity: 0; }
+.rule { stroke: var(--line); stroke-width: 1; }
+.layer { font-family: var(--font-display); font-size: 14px; font-weight: 600; fill: var(--ink); }
+.analogy { font-size: 12px; fill: var(--muted); }
+.box { fill: var(--surface); stroke: var(--ink); stroke-width: 1.3; }
+.box.contract { stroke-dasharray: 5 4; }
+.box.warn { stroke: var(--warn); }
+.name { font-family: var(--font-mono); font-size: 12.5px; font-weight: 600; fill: var(--ink); }
+.role { font-size: 11.5px; fill: var(--muted); }
+.lbl { font-size: 12px; fill: var(--ink); }
+.lbl.warn { fill: var(--warn); font-weight: 600; }
+.flow-req { stroke: var(--req); stroke-width: 2; fill: none; }
+.flow-ret { stroke: var(--ret); stroke-width: 2; fill: none; }
+.flow-warn { stroke: var(--warn); stroke-width: 2; fill: none; stroke-dasharray: 7 4; }
+.head-req { fill: var(--req); }
+.head-ret { fill: var(--ret); }
+.head-warn { fill: var(--warn); }
+.badge-req { fill: var(--req); }
+.badge-ret { fill: var(--ret); }
+.badge-warn { fill: var(--warn); }
+.badge-n { font-size: 12px; font-weight: 600; fill: var(--on-mark); }
+
+/* Mapa de dependências */
+.dep-use { stroke: var(--ink); stroke-width: 1.5; fill: none; }
+.dep-impl { stroke: var(--ink); stroke-width: 1.5; fill: none; stroke-dasharray: 6 4; }
+.dep-di { stroke: var(--muted); stroke-width: 1.5; fill: none; stroke-dasharray: 2 4; }
+.head-use { fill: var(--ink); }
+.head-impl { fill: var(--surface); stroke: var(--ink); stroke-width: 1.2; }
+.head-di { fill: var(--muted); }
+.box.di { stroke: var(--muted); }
+
+/* Passos */
+.steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.step {
+  display: grid;
+  grid-template-columns: 34px 1fr;
+  gap: 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 16px 18px;
+}
+.num {
+  width: 30px; height: 30px; border-radius: 50%;
+  display: grid; place-items: center;
+  font-weight: 600; font-size: 0.9rem;
+  color: var(--on-mark); background: var(--req);
+  font-variant-numeric: tabular-nums;
+}
+.num.ret { background: var(--ret); }
+.num.warn { background: var(--warn); }
+.step-body { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.step h3 { margin: 0; font-size: 1.02rem; font-weight: 600; line-height: 1.35; }
+.where { color: var(--muted); font-size: 0.82rem; overflow-wrap: anywhere; }
+.analogia { color: var(--muted); }
+pre {
+  margin: 4px 0 0;
+  padding: 10px 12px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  overflow-x: auto;
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+
+/* Tabelas */
+.table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
+table { border-collapse: collapse; width: 100%; min-width: 560px; font-size: 0.94rem; }
+th, td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-weight: 600; color: var(--muted); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; }
+tr:last-child td { border-bottom: 0; }
+.note {
+  border-left: 3px solid var(--req);
+  padding: 4px 0 4px 14px;
+}
+.note.warn { border-left-color: var(--warn); }
+ul.plain { margin: 0; padding-left: 20px; max-width: 68ch; display: flex; flex-direction: column; gap: 6px; }
+</style>
+</head>
+<body>
+<main>
+
+<header>
+  <h1>O que acontece quando você executa o PUT de faturamento</h1>
+  <p class="lede">Atualizar é parecido com cadastrar, com uma diferença importante: antes de mudar alguma coisa, a API precisa encontrar o faturamento que já existe. Se ele não existir, o caminho para no meio. Continuando a analogia: a API é uma barbearia com recepção, gerência e uma sala de arquivo.</p>
+</header>
+
+<figure>
+  <div class="diagram">
+  <svg viewBox="0 0 780 810" role="img" aria-label="Fluxo do PUT: o pedido sai do Swagger, passa pelo BillingController e pelo UpdateBillingUseCase. O caso de uso busca o faturamento pelo repositório, que faz um SELECT e devolve o registro encontrado. Depois o caso de uso copia os dados novos com o AutoMapper, marca como alterado e confirma com o UnitOfWork, que só então grava um UPDATE na tabela Billing. A resposta 204 volta ao Swagger. Se o id não existe, o caso de uso lança NotFoundException, que sobe até o controller.">
+    <defs>
+      <marker id="h-req" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="head-req"/></marker>
+      <marker id="h-ret" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="head-ret"/></marker>
+      <marker id="h-warn" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="head-warn"/></marker>
+    </defs>
+
+    <!-- faixas das camadas -->
+    <rect class="band-b" x="0" y="0" width="780" height="90"/>
+    <rect class="band-a" x="0" y="90" width="780" height="120"/>
+    <rect class="band-b" x="0" y="210" width="780" height="180"/>
+    <rect class="band-a" x="0" y="390" width="780" height="120"/>
+    <rect class="band-b" x="0" y="510" width="780" height="200"/>
+    <rect class="band-a" x="0" y="710" width="780" height="100"/>
+    <line class="rule" x1="0" y1="90" x2="780" y2="90"/>
+    <line class="rule" x1="0" y1="210" x2="780" y2="210"/>
+    <line class="rule" x1="0" y1="390" x2="780" y2="390"/>
+    <line class="rule" x1="0" y1="510" x2="780" y2="510"/>
+    <line class="rule" x1="0" y1="710" x2="780" y2="710"/>
+    <line class="rule" x1="158" y1="0" x2="158" y2="810"/>
+
+    <text class="layer" x="16" y="38">Você</text>
+    <text class="analogy" x="16" y="56">cliente no balcão</text>
+    <text class="layer" x="16" y="128">Api</text>
+    <text class="analogy" x="16" y="146">recepção</text>
+    <text class="layer" x="16" y="248">Application</text>
+    <text class="analogy" x="16" y="266">gerência</text>
+    <text class="layer" x="16" y="428">Domain</text>
+    <text class="analogy" x="16" y="446">descrições de cargo</text>
+    <text class="layer" x="16" y="548">Infrastructure</text>
+    <text class="analogy" x="16" y="566">equipe do arquivo</text>
+    <text class="layer" x="16" y="748">MySQL</text>
+    <text class="analogy" x="16" y="766">o arquivo em si</text>
+
+    <!-- caixas -->
+    <rect class="box" x="200" y="20" width="280" height="50" rx="6"/>
+    <text class="name" x="340" y="42" text-anchor="middle">Swagger</text>
+    <text class="role" x="340" y="59" text-anchor="middle">você informa o id e o JSON novo</text>
+
+    <rect class="box" x="200" y="125" width="280" height="50" rx="6"/>
+    <text class="name" x="340" y="147" text-anchor="middle">BillingController</text>
+    <text class="role" x="340" y="164" text-anchor="middle">recebe o pedido e chama quem resolve</text>
+
+    <rect class="box" x="200" y="255" width="280" height="50" rx="6"/>
+    <text class="name" x="340" y="277" text-anchor="middle">UpdateBillingUseCase</text>
+    <text class="role" x="340" y="294" text-anchor="middle">conhece o passo a passo da atualização</text>
+
+    <rect class="box" x="560" y="232" width="190" height="46" rx="6"/>
+    <text class="name" x="655" y="252" text-anchor="middle">AutoMapper</text>
+    <text class="role" x="655" y="268" text-anchor="middle">copia o pedido no registro</text>
+
+    <rect class="box warn" x="560" y="312" width="190" height="46" rx="6"/>
+    <text class="name" x="655" y="332" text-anchor="middle">NotFoundException</text>
+    <text class="role" x="655" y="348" text-anchor="middle">lançada se o id não existe</text>
+
+    <rect class="box contract" x="170" y="425" width="230" height="50" rx="6"/>
+    <text class="name" x="285" y="447" text-anchor="middle">IBillingUpdateOnlyRepository</text>
+    <text class="role" x="285" y="464" text-anchor="middle">contrato: saber buscar e alterar</text>
+
+    <rect class="box contract" x="500" y="425" width="220" height="50" rx="6"/>
+    <text class="name" x="610" y="447" text-anchor="middle">IUnitOfWork</text>
+    <text class="role" x="610" y="464" text-anchor="middle">contrato: saber confirmar</text>
+
+    <rect class="box" x="170" y="545" width="230" height="50" rx="6"/>
+    <text class="name" x="285" y="567" text-anchor="middle">BillingRepository</text>
+    <text class="role" x="285" y="584" text-anchor="middle">o arquivista</text>
+
+    <rect class="box" x="500" y="545" width="220" height="50" rx="6"/>
+    <text class="name" x="610" y="567" text-anchor="middle">UnitOfWork</text>
+    <text class="role" x="610" y="584" text-anchor="middle">quem dá o carimbo final</text>
+
+    <rect class="box" x="290" y="640" width="300" height="50" rx="6"/>
+    <text class="name" x="440" y="662" text-anchor="middle">BarberBossDbContext</text>
+    <text class="role" x="440" y="679" text-anchor="middle">anota o que mudou em cada registro</text>
+
+    <rect class="box" x="290" y="735" width="300" height="50" rx="6"/>
+    <text class="name" x="440" y="757" text-anchor="middle">tabela Billing</text>
+    <text class="role" x="440" y="774" text-anchor="middle">onde o registro fica de verdade</text>
+
+    <!-- ida -->
+    <line class="flow-req" x1="300" y1="70" x2="300" y2="124" marker-end="url(#h-req)"/>
+    <line class="flow-req" x1="300" y1="175" x2="300" y2="254" marker-end="url(#h-req)"/>
+    <line class="flow-req" x1="285" y1="305" x2="285" y2="424" marker-end="url(#h-req)"/>
+    <line class="flow-req" x1="480" y1="262" x2="559" y2="262" marker-end="url(#h-req)"/>
+    <line class="flow-req" x1="380" y1="305" x2="380" y2="424" marker-end="url(#h-req)"/>
+    <polyline class="flow-req" points="460,305 460,380 610,380 610,424" marker-end="url(#h-req)"/>
+    <line class="flow-req" x1="285" y1="475" x2="285" y2="544" marker-end="url(#h-req)"/>
+    <line class="flow-req" x1="610" y1="475" x2="610" y2="544" marker-end="url(#h-req)"/>
+    <line class="flow-req" x1="340" y1="595" x2="340" y2="639" marker-end="url(#h-req)"/>
+    <line class="flow-req" x1="550" y1="595" x2="550" y2="639" marker-end="url(#h-req)"/>
+    <line class="flow-req" x1="380" y1="690" x2="380" y2="734" marker-end="url(#h-req)"/>
+    <line class="flow-req" x1="520" y1="690" x2="520" y2="734" marker-end="url(#h-req)"/>
+
+    <!-- volta -->
+    <line class="flow-ret" x1="330" y1="735" x2="330" y2="691" marker-end="url(#h-ret)"/>
+    <line class="flow-ret" x1="310" y1="640" x2="310" y2="596" marker-end="url(#h-ret)"/>
+    <line class="flow-ret" x1="215" y1="545" x2="215" y2="476" marker-end="url(#h-ret)"/>
+    <line class="flow-ret" x1="215" y1="425" x2="215" y2="306" marker-end="url(#h-ret)"/>
+    <line class="flow-ret" x1="380" y1="255" x2="380" y2="176" marker-end="url(#h-ret)"/>
+    <line class="flow-ret" x1="380" y1="125" x2="380" y2="71" marker-end="url(#h-ret)"/>
+
+    <!-- erro: id não existe -->
+    <polyline class="flow-warn" points="480,290 520,290 520,335 559,335" marker-end="url(#h-warn)"/>
+    <polyline class="flow-warn" points="750,335 766,335 766,150 481,150" marker-end="url(#h-warn)"/>
+    <line class="flow-warn" x1="470" y1="125" x2="470" y2="71" marker-end="url(#h-warn)"/>
+
+    <!-- números e rótulos -->
+    <circle class="badge-req" cx="300" cy="97" r="10"/><text class="badge-n" x="300" y="101" text-anchor="middle">1</text>
+    <text class="lbl" x="284" y="101" text-anchor="end">PUT /api/Billing/5</text>
+
+    <circle class="badge-req" cx="300" cy="215" r="10"/><text class="badge-n" x="300" y="219" text-anchor="middle">2</text>
+    <text class="lbl" x="284" y="219" text-anchor="end">Execute(id, pedido)</text>
+
+    <circle class="badge-req" cx="285" cy="335" r="10"/><text class="badge-n" x="285" y="339" text-anchor="middle">3</text>
+    <text class="lbl" x="301" y="339">GetById(id)</text>
+
+    <circle class="badge-ret" cx="215" cy="375" r="10"/><text class="badge-n" x="215" y="379" text-anchor="middle">3</text>
+    <text class="lbl" x="231" y="379">billing</text>
+
+    <circle class="badge-req" cx="520" cy="262" r="10"/><text class="badge-n" x="520" y="266" text-anchor="middle">4</text>
+    <text class="lbl" x="520" y="245" text-anchor="middle">copia</text>
+
+    <circle class="badge-req" cx="380" cy="400" r="10"/><text class="badge-n" x="380" y="404" text-anchor="middle">5</text>
+    <text class="lbl" x="396" y="404">Update(billing)</text>
+
+    <circle class="badge-req" cx="535" cy="380" r="10"/><text class="badge-n" x="535" y="384" text-anchor="middle">6</text>
+    <text class="lbl" x="622" y="408">Commit()</text>
+
+    <circle class="badge-ret" cx="380" cy="215" r="10"/><text class="badge-n" x="380" y="219" text-anchor="middle">7</text>
+    <text class="lbl" x="396" y="219">sem erro</text>
+
+    <circle class="badge-ret" cx="380" cy="97" r="10"/><text class="badge-n" x="380" y="101" text-anchor="middle">7</text>
+    <text class="lbl" x="396" y="101">204</text>
+
+    <circle class="badge-warn" cx="520" cy="312" r="10"/><text class="badge-n" x="520" y="316" text-anchor="middle">!</text>
+    <text class="lbl warn" x="620" y="143" text-anchor="middle">o erro sobe</text>
+    <text class="lbl warn" x="486" y="101">404*</text>
+
+    <text class="lbl" x="297" y="500">cumprido por</text>
+    <text class="lbl" x="622" y="500">cumprido por</text>
+    <text class="lbl" x="350" y="622">busca e marca</text>
+    <text class="lbl" x="562" y="622">manda gravar</text>
+    <circle class="badge-req" cx="380" cy="722" r="10"/><text class="badge-n" x="380" y="726" text-anchor="middle">3</text>
+    <text class="lbl" x="396" y="726">SELECT</text>
+    <circle class="badge-req" cx="520" cy="722" r="10"/><text class="badge-n" x="520" y="726" text-anchor="middle">6</text>
+    <text class="lbl" x="536" y="726">UPDATE</text>
+    <text class="lbl" x="320" y="726" text-anchor="end">linha encontrada</text>
+  </svg>
+  </div>
+  <figcaption>
+    <span class="key"><span class="swatch req"></span>ida do pedido</span>
+    <span class="key"><span class="swatch ret"></span>volta (dados ou resposta)</span>
+    <span class="key"><span class="swatch warn"></span>id não existe</span>
+    <span class="key"><span class="swatch dash"></span>contrato (interface): diz o que precisa ser feito, sem dizer quem faz</span>
+    <span class="key">* hoje vira 500; veja "O que ainda falta"</span>
+  </figcaption>
+</figure>
+
+<section>
+  <h2>As etapas, uma por uma</h2>
+  <p>Os números são os mesmos do diagrama. As etapas 3 e 5 passam pelo mesmo contrato e pelo mesmo arquivista, só que pedindo coisas diferentes.</p>
+  <ol class="steps">
+    <li class="step">
+      <span class="num">1</span>
+      <div class="step-body">
+        <h3>Você envia o pedido</h3>
+        <span class="where mono">Swagger → PUT /api/Billing/{id}</span>
+        <p>Diferente do POST, o PUT leva duas informações: o <strong>id</strong> na própria URL, dizendo qual faturamento mudar, e o JSON completo com os dados novos no corpo. É o mesmo formato do cadastro.</p>
+        <pre>PUT /api/Billing/5
+{
+  "date": "2026-12-08",
+  "barberName": "João",
+  "clientName": "Carlos",
+  "serviceName": "Corte + Barba",
+  "amount": 60.00,
+  "paymentMethod": 3,
+  "status": 2,
+  "notes": "Pagou no Pix"
+}</pre>
+        <p class="analogia">Na barbearia: o cliente volta ao balcão com o número do comprovante e uma ficha nova dizendo como o atendimento deveria estar registrado.</p>
+      </div>
+    </li>
+    <li class="step">
+      <span class="num">2</span>
+      <div class="step-body">
+        <h3>O controller recebe e passa adiante</h3>
+        <span class="where mono">BarberBoss.Api / Controllers / BillingController.cs</span>
+        <p>O <code>[Route("{id}")]</code> tira o número da URL, e o <code>[FromBody]</code> transforma o JSON num <code>RequestBillingJson</code>. O controller não altera nada: entrega os dois ao caso de uso.</p>
+        <pre>await useCase.Execute(id, request);</pre>
+        <p class="analogia">Na barbearia: a recepcionista leva o número e a ficha nova ao gerente.</p>
+      </div>
+    </li>
+    <li class="step">
+      <span class="num">3</span>
+      <div class="step-body">
+        <h3>O caso de uso busca o faturamento que já existe</h3>
+        <span class="where mono">BarberBoss.Application / UseCases / Billings / Update / UpdateBillingUseCase.cs</span>
+        <p>O caso de uso pede ao contrato <code>IBillingUpdateOnlyRepository</code> o faturamento com aquele id. Quem cumpre é o <code>BillingRepository</code>, que faz um <code>SELECT</code> no banco. O registro encontrado faz o caminho de volta (setas azuis com o número 3) e chega ao caso de uso como um objeto <code>billing</code>. Só com ele em mãos o fluxo segue para o passo 4. Se não vier nada, o caminho para aqui (veja o passo <strong>!</strong> abaixo).</p>
+        <pre>var billing = await _repository.GetById(id)
+    ?? throw new NotFoundException(ResourceErrorMessages.BILLING_NOT_FOUND);</pre>
+        <p>Esse <code>GetById</code> é diferente do usado na rota de consulta: ele <strong>não</strong> usa <code>AsNoTracking()</code>. Assim o <code>DbContext</code> fica de olho no registro e percebe tudo o que for mudado nele.</p>
+        <p class="analogia">Na barbearia: o gerente pede ao arquivista a ficha antiga e a coloca na mesa, pronta para ser corrigida.</p>
+      </div>
+    </li>
+    <li class="step">
+      <span class="num">4</span>
+      <div class="step-body">
+        <h3>Os dados novos são copiados por cima</h3>
+        <span class="where mono">UpdateBillingUseCase.cs + AutoMapper / AutoMapping.cs</span>
+        <p>No cadastro, o AutoMapper criava um <code>Billing</code> novo. Aqui ele <strong>escreve por cima do que já existe</strong>: copia cada campo do pedido para o registro encontrado. Campos que o pedido não tem, como <code>Id</code> e <code>CreatedAt</code>, ficam como estavam. Depois, o caso de uso anota a hora da alteração.</p>
+        <pre>_mapper.Map(request, billing);
+billing.UpdatedAt = DateTime.UtcNow;</pre>
+        <p class="analogia">Na barbearia: o gerente corrige a ficha antiga com os dados da nova, sem trocar o número dela, e anota a data da correção no rodapé.</p>
+      </div>
+    </li>
+    <li class="step">
+      <span class="num">5</span>
+      <div class="step-body">
+        <h3>O repositório marca o registro como alterado</h3>
+        <span class="where mono">BarberBoss.Infrastructure / DataAccess / Repositories / BillingRepository.cs</span>
+        <p>O <code>Update</code> avisa o <code>DbContext</code> de que esse registro mudou. Como ele já estava sendo acompanhado desde o passo 3, essa chamada só deixa a intenção explícita. Nada foi gravado no banco ainda: no diagrama, a seta 5 para no <code>DbContext</code> e não chega à tabela.</p>
+        <pre>_repository.Update(billing);</pre>
+        <p class="analogia">Na barbearia: o arquivista põe a ficha corrigida na bandeja de saída.</p>
+      </div>
+    </li>
+    <li class="step">
+      <span class="num">6</span>
+      <div class="step-body">
+        <h3>O unit of work confirma a gravação</h3>
+        <span class="where mono">BarberBoss.Infrastructure / DataAccess / UnitOfWork.cs</span>
+        <p>O <code>Commit</code> chama <code>SaveChangesAsync</code>, e só agora o MySQL recebe o <code>UPDATE</code> com os campos que mudaram. É a única vez, depois do <code>SELECT</code> do passo 3, que o pedido chega à tabela.</p>
+        <pre>await _unitOfWork.Commit();</pre>
+        <p class="analogia">Na barbearia: o gerente carimba "pode arquivar" e a ficha corrigida volta para a gaveta.</p>
+      </div>
+    </li>
+    <li class="step">
+      <span class="num ret">7</span>
+      <div class="step-body">
+        <h3>O controller responde 204</h3>
+        <span class="where mono">BillingController.cs</span>
+        <p>O caso de uso não devolve nada, porque quem chamou já sabe como o registro ficou: foi ele que mandou os dados. Por isso a resposta é <strong>204 No Content</strong>, que significa "deu certo, e não há nada para mostrar".</p>
+        <pre>return NoContent();</pre>
+        <p class="analogia">Na barbearia: a recepcionista volta ao balcão e diz só "pronto, corrigido".</p>
+      </div>
+    </li>
+    <li class="step">
+      <span class="num warn">!</span>
+      <div class="step-body">
+        <h3>Quando o id não existe</h3>
+        <span class="where mono">UpdateBillingUseCase.cs → NotFoundException</span>
+        <p>Se o <code>GetById</code> não encontra o faturamento, o caso de uso lança uma <code>NotFoundException</code> com a mensagem "Faturamento não encontrado.". As etapas 4, 5 e 6 não acontecem, então nada é alterado no banco.</p>
+        <p>A exceção sobe até o controller. A ideia é que ela vire uma resposta <strong>404 Not Found</strong>, mas para isso falta uma peça. Veja "O que ainda falta".</p>
+        <p class="analogia">Na barbearia: o arquivista procura e não acha nenhuma ficha com aquele número. O gerente devolve o pedido sem mexer em nada.</p>
+      </div>
+    </li>
+  </ol>
+</section>
+
+<section>
+  <h2>Quem depende de quem</h2>
+  <p>O diagrama de cima mostra o <strong>caminho</strong> de um pedido. Este mostra os <strong>arquivos</strong>: cada seta sai de quem precisa conhecer o outro para funcionar.</p>
+  <figure>
+    <div class="diagram">
+    <svg viewBox="0 0 900 790" role="img" aria-label="Mapa de dependências da rota de atualização. O BillingController usa IUpdateBillingUseCase, RequestBillingJson e ResponseErrorJson. UpdateBillingUseCase implementa IUpdateBillingUseCase e usa RequestBillingJson, IMapper, NotFoundException, ResourceErrorMessages, IBillingUpdateOnlyRepository e IUnitOfWork. BillingRepository implementa IBillingUpdateOnlyRepository, UnitOfWork implementa IUnitOfWork, e ambos usam o BarberBossDbContext. O DependencyInjectionExtension da Application registra a dupla do caso de uso, e o da Infrastructure registra a dupla do repositório.">
+      <defs>
+        <marker id="h-use" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="head-use"/></marker>
+        <marker id="h-impl" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M1 1 L11 6 L1 11 z" class="head-impl"/></marker>
+        <marker id="h-di" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="head-di"/></marker>
+      </defs>
+
+      <!-- faixas: uma por projeto -->
+      <rect class="band-b" x="0" y="0" width="900" height="100"/>
+      <rect class="band-a" x="0" y="100" width="900" height="100"/>
+      <rect class="band-b" x="0" y="200" width="900" height="200"/>
+      <rect class="band-a" x="0" y="400" width="900" height="100"/>
+      <rect class="band-b" x="0" y="500" width="900" height="100"/>
+      <rect class="band-a" x="0" y="600" width="900" height="190"/>
+      <line class="rule" x1="0" y1="100" x2="900" y2="100"/>
+      <line class="rule" x1="0" y1="200" x2="900" y2="200"/>
+      <line class="rule" x1="0" y1="400" x2="900" y2="400"/>
+      <line class="rule" x1="0" y1="500" x2="900" y2="500"/>
+      <line class="rule" x1="0" y1="600" x2="900" y2="600"/>
+      <line class="rule" x1="150" y1="0" x2="150" y2="790"/>
+
+      <text class="layer" x="16" y="40">Api</text>
+      <text class="layer" x="16" y="140">Communication</text>
+      <text class="layer" x="16" y="240">Application</text>
+      <text class="layer" x="16" y="440">Exception</text>
+      <text class="layer" x="16" y="540">Domain</text>
+      <text class="layer" x="16" y="640">Infrastructure</text>
+
+      <!-- Api -->
+      <rect class="box" x="330" y="25" width="220" height="50" rx="6"/>
+      <text class="name" x="440" y="55" text-anchor="middle">BillingController</text>
+
+      <!-- Communication -->
+      <rect class="box" x="170" y="125" width="200" height="50" rx="6"/>
+      <text class="name" x="270" y="155" text-anchor="middle">RequestBillingJson</text>
+      <rect class="box" x="600" y="125" width="200" height="50" rx="6"/>
+      <text class="name" x="700" y="155" text-anchor="middle">ResponseErrorJson</text>
+
+      <!-- Application -->
+      <rect class="box contract" x="330" y="225" width="220" height="50" rx="6"/>
+      <text class="name" x="440" y="255" text-anchor="middle">IUpdateBillingUseCase</text>
+      <rect class="box" x="330" y="325" width="220" height="50" rx="6"/>
+      <text class="name" x="440" y="355" text-anchor="middle">UpdateBillingUseCase</text>
+      <rect class="box" x="165" y="300" width="140" height="50" rx="6"/>
+      <text class="name" x="235" y="322" text-anchor="middle">IMapper</text>
+      <text class="role" x="235" y="339" text-anchor="middle">AutoMapping</text>
+      <rect class="box di" x="650" y="275" width="230" height="50" rx="6"/>
+      <text class="name" x="765" y="297" text-anchor="middle">DependencyInjection</text>
+      <text class="name" x="765" y="314" text-anchor="middle">Extension</text>
+
+      <!-- Exception -->
+      <rect class="box" x="160" y="425" width="170" height="50" rx="6"/>
+      <text class="name" x="245" y="455" text-anchor="middle">NotFoundException</text>
+      <rect class="box" x="600" y="425" width="220" height="50" rx="6"/>
+      <text class="name" x="710" y="455" text-anchor="middle">ResourceErrorMessages</text>
+
+      <!-- Domain -->
+      <rect class="box contract" x="180" y="525" width="190" height="50" rx="6"/>
+      <text class="name" x="275" y="555" text-anchor="middle">IUnitOfWork</text>
+      <rect class="box contract" x="430" y="525" width="240" height="50" rx="6"/>
+      <text class="name" x="550" y="555" text-anchor="middle">IBillingUpdateOnlyRepository</text>
+
+      <!-- Infrastructure -->
+      <rect class="box" x="180" y="625" width="190" height="50" rx="6"/>
+      <text class="name" x="275" y="655" text-anchor="middle">UnitOfWork</text>
+      <rect class="box" x="430" y="625" width="240" height="50" rx="6"/>
+      <text class="name" x="550" y="655" text-anchor="middle">BillingRepository</text>
+      <rect class="box di" x="700" y="625" width="180" height="50" rx="6"/>
+      <text class="name" x="790" y="647" text-anchor="middle">DependencyInjection</text>
+      <text class="name" x="790" y="664" text-anchor="middle">Extension</text>
+      <rect class="box" x="330" y="720" width="240" height="46" rx="6"/>
+      <text class="name" x="450" y="748" text-anchor="middle">BarberBossDbContext</text>
+
+      <!-- usa -->
+      <line class="dep-use" x1="440" y1="75" x2="440" y2="224" marker-end="url(#h-use)"/>
+      <line class="dep-use" x1="370" y1="75" x2="300" y2="124" marker-end="url(#h-use)"/>
+      <line class="dep-use" x1="550" y1="60" x2="660" y2="124" marker-end="url(#h-use)"/>
+      <line class="dep-use" x1="370" y1="225" x2="330" y2="176" marker-end="url(#h-use)"/>
+      <polyline class="dep-use" points="340,325 320,300 320,190 250,176" marker-end="url(#h-use)"/>
+      <line class="dep-use" x1="330" y1="337" x2="306" y2="337" marker-end="url(#h-use)"/>
+      <line class="dep-use" x1="345" y1="375" x2="270" y2="424" marker-end="url(#h-use)"/>
+      <line class="dep-use" x1="530" y1="375" x2="680" y2="424" marker-end="url(#h-use)"/>
+      <polyline class="dep-use" points="400,375 400,500 300,500 300,524" marker-end="url(#h-use)"/>
+      <polyline class="dep-use" points="480,375 480,490 530,490 530,524" marker-end="url(#h-use)"/>
+      <line class="dep-use" x1="500" y1="675" x2="480" y2="719" marker-end="url(#h-use)"/>
+      <polyline class="dep-use" points="275,675 275,743 329,743" marker-end="url(#h-use)"/>
+
+      <!-- implementa -->
+      <line class="dep-impl" x1="440" y1="325" x2="440" y2="276" marker-end="url(#h-impl)"/>
+      <line class="dep-impl" x1="275" y1="625" x2="275" y2="576" marker-end="url(#h-impl)"/>
+      <line class="dep-impl" x1="600" y1="625" x2="600" y2="576" marker-end="url(#h-impl)"/>
+
+      <!-- registra no DI -->
+      <polyline class="dep-di" points="700,275 700,250 551,250" marker-end="url(#h-di)"/>
+      <polyline class="dep-di" points="700,325 700,350 551,350" marker-end="url(#h-di)"/>
+      <line class="dep-di" x1="700" y1="650" x2="671" y2="650" marker-end="url(#h-di)"/>
+      <polyline class="dep-di" points="790,625 790,550 671,550" marker-end="url(#h-di)"/>
+    </svg>
+    </div>
+    <figcaption>
+      <span class="key"><span class="swatch use"></span>usa (precisa conhecer)</span>
+      <span class="key"><span class="swatch dash"></span>implementa (cumpre o contrato)</span>
+      <span class="key"><span class="swatch dot"></span>registra no DI (diz quem ocupa o cargo)</span>
+    </figcaption>
+  </figure>
+  <p>Repare em duas coisas:</p>
+  <ul class="plain">
+    <li><strong>As duas interfaces não se conhecem.</strong> Quem usa o <code>IBillingUpdateOnlyRepository</code> é a <em>classe</em> <code>UpdateBillingUseCase</code>, no construtor dela. A interface <code>IUpdateBillingUseCase</code> só declara o método <code>Execute</code>.</li>
+    <li><strong>Nenhuma seta sai da Application para a Infrastructure.</strong> O caso de uso só conhece os contratos do Domain. Quem liga o contrato ao <code>BillingRepository</code> é o <code>DependencyInjectionExtension</code> da Infrastructure. É por isso que dá para trocar o banco sem mexer no caso de uso.</li>
+  </ul>
+</section>
+
+<section>
+  <h2>Quem ocupa cada cargo</h2>
+  <p>Como no POST, nenhuma classe cria a outra com <code>new</code>. Cada uma pede no construtor o cargo de que precisa, e o .NET entrega quem foi escalado para ele quando a API inicia.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Cargo (interface)</th><th>Quem ocupa (classe)</th><th>Onde é escalado</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">IUpdateBillingUseCase</td><td class="mono">UpdateBillingUseCase</td><td>Application</td></tr>
+        <tr><td class="mono">IBillingUpdateOnlyRepository</td><td class="mono">BillingRepository</td><td>Infrastructure</td></tr>
+        <tr><td class="mono">IUnitOfWork</td><td class="mono">UnitOfWork</td><td>Infrastructure</td></tr>
+        <tr><td class="mono">IMapper</td><td>AutoMapper</td><td>Application</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>O <code>BillingRepository</code> ocupa três cargos ao mesmo tempo: leitura (<code>IBillingReadOnlyRepository</code>), escrita (<code>IBillingWriteOnlyRepository</code>) e atualização (<code>IBillingUpdateOnlyRepository</code>). Cada caso de uso pede só o cargo de que precisa. O de atualização, por exemplo, nem enxerga o método <code>Delete</code>.</p>
+</section>
+
+<section>
+  <h2>PUT e POST, lado a lado</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th></th><th>POST (cadastrar)</th><th>PUT (atualizar)</th></tr></thead>
+      <tbody>
+        <tr><td>URL</td><td class="mono">/api/Billing</td><td class="mono">/api/Billing/{id}</td></tr>
+        <tr><td>Busca antes?</td><td>Não</td><td>Sim, pelo id</td></tr>
+        <tr><td>AutoMapper</td><td>Cria um <code>Billing</code> novo</td><td>Escreve por cima do <code>Billing</code> encontrado</td></tr>
+        <tr><td>Repositório</td><td><code>Add</code></td><td><code>GetById</code> e <code>Update</code></td></tr>
+        <tr><td>No banco</td><td><code>INSERT</code></td><td><code>SELECT</code> e depois <code>UPDATE</code></td></tr>
+        <tr><td>Resposta</td><td>201 Created, com corpo</td><td>204 No Content, sem corpo</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section>
+  <h2>O que ainda falta</h2>
+  <p class="note warn"><strong>O 404 ainda não sai como 404.</strong> A <code>NotFoundException</code> sabe seu código (<code>StatusCode = 404</code>) e sua mensagem, mas ninguém na Api lê essas informações. Sem um filtro de exceção, o ASP.NET trata o erro como inesperado e responde <strong>500</strong>. O filtro pegaria qualquer <code>BarberBossException</code> e montaria o <code>ResponseErrorJson</code> com o código certo.</p>
+  <p class="note warn"><strong>Não há validação do pedido.</strong> Hoje dá para salvar valor negativo ou nome de barbeiro vazio. A validação rodaria antes do passo 3 e lançaria <code>ErrorOnValidationException</code>, que vira <strong>400 Bad Request</strong> quando o filtro existir. Isso vale para o POST também.</p>
+</section>
+
+</main>
+</body>
+</html>

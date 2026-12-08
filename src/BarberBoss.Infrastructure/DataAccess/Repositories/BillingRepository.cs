@@ -7,8 +7,7 @@ using Microsoft.EntityFrameworkCore;
 namespace BarberBoss.Infrastructure.DataAccess.Repositories;
 
 internal class BillingRepository
- : IBillingReadOnlyRepository, IBillingWriteOnlyRepository
-// IBillingUpdateOnlyRepository
+ : IBillingReadOnlyRepository, IBillingWriteOnlyRepository, IBillingUpdateOnlyRepository
 {
     private readonly BarberBossDbContext _dbContext;
     
@@ -101,7 +100,7 @@ internal class BillingRepository
         return await _dbContext.Billing.AsNoTracking().FirstOrDefaultAsync(billing => billing.Id == id);
     }
 
-    /* Comentado temporariamente até você implementar as outras interfaces
+    // Sem AsNoTracking: o EF precisa rastrear a entidade para salvar as alterações
     async Task<Billing?> IBillingUpdateOnlyRepository.GetById(long id)
     {
         return await _dbContext.Billing.FirstOrDefaultAsync(billing => billing.Id == id);
@@ -111,7 +110,6 @@ internal class BillingRepository
     {
         _dbContext.Billing.Update(billing);
     }
-    */
 
 public async Task<List<Billing>> FilterByMonth(DateOnly date)
 {

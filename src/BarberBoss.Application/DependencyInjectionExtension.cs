@@ -1,6 +1,7 @@
 using BarberBoss.Application.UseCases.Billings.GetAll;
 using BarberBoss.Application.UseCases.Billings.GetById;
 using BarberBoss.Application.UseCases.Billings.Register;
+using BarberBoss.Application.UseCases.Billings.Update;
 using Microsoft.Extensions.DependencyInjection;
 using BarberBoss.Application.AutoMapper;
 
@@ -31,5 +32,6 @@ public static class DependencyInjectionExtension
         services.AddScoped<IGetAllBillingUseCase, GetAllBillingUseCase>();
         services.AddScoped<IRegisterBillingUseCase, RegisterBillingUseCase>();
         services.AddScoped<IGetBillingByIdUseCase, GetBillingByIdUseCase>();
+        services.AddScoped<IUpdateBillingUseCase, UpdateBillingUseCase>();
     }
 }
