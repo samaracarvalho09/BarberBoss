@@ -1,4 +1,4 @@
-namespace BarberBoss.Exceptions
+namespace BarberBoss.Exception
 {
     using System;
 

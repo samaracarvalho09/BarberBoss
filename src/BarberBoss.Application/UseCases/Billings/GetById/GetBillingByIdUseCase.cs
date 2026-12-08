@@ -2,7 +2,7 @@ using AutoMapper;
 using BarberBoss.Communication.Responses;
 using BarberBoss.Domain.Repositories.Billings;
 using BarberBoss.Exception.ExceptionsBase;
-using BarberBoss.Exceptions;
+using BarberBoss.Exception;
 
 namespace BarberBoss.Application.UseCases.Billings.GetById;
 
