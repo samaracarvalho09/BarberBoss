@@ -6,6 +6,9 @@ using BarberBoss.Exception;
 
 namespace BarberBoss.Application.UseCases.Billings.GetById;
 
+/// <summary>
+/// Busca um faturamento pelo id. Lança NotFoundException (404) quando não existe.
+/// </summary>
 public class GetBillingByIdUseCase : IGetBillingByIdUseCase
 {
     private readonly IBillingReadOnlyRepository _repository;

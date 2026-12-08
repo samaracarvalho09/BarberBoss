@@ -5,6 +5,10 @@ using BarberBoss.Exception.ExceptionsBase;
 
 namespace BarberBoss.Application.UseCases.Billings.Delete;
 
+/// <summary>
+/// Exclui um faturamento pelo id. Lança NotFoundException (404) quando não existe;
+/// em caso de sucesso, o controller responde 204 sem corpo.
+/// </summary>
 public class DeleteBillingUseCase : IDeleteBillingUseCase
 {
     private readonly IBillingWriteOnlyRepository _repository;
@@ -26,6 +30,7 @@ public class DeleteBillingUseCase : IDeleteBillingUseCase
             throw new NotFoundException(ResourceErrorMessages.BILLING_NOT_FOUND);
         }
 
+        // Só aqui a exclusão é gravada no banco
         await _unitOfWork.Commit();
     }
 }

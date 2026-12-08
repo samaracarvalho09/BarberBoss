@@ -2,6 +2,10 @@ using System.Net;
 
 namespace BarberBoss.Exception.ExceptionsBase;
 
+/// <summary>
+/// Dados inválidos (400 Bad Request). Lançada pelos use cases quando o
+/// validador encontra erros; carrega todas as mensagens de uma vez.
+/// </summary>
 public class ErrorOnValidationException : BarberBossException
 {
     private readonly List<string> _errors;

@@ -6,21 +6,29 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BarberBoss.Infrastructure.DataAccess.Repositories;
 
+/// <summary>
+/// Acesso à tabela Billing via Entity Framework.
+/// Implementa as três interfaces de repositório (leitura, escrita e atualização);
+/// cada use case recebe só a interface de que precisa.
+/// As escritas não salvam sozinhas: a gravação acontece no Commit do UnitOfWork.
+/// </summary>
 internal class BillingRepository
  : IBillingReadOnlyRepository, IBillingWriteOnlyRepository, IBillingUpdateOnlyRepository
 {
     private readonly BarberBossDbContext _dbContext;
-    
+
     public BillingRepository(BarberBossDbContext dbContext)
     {
         _dbContext = dbContext;
     }
 
+    // Marca o faturamento para inclusão; o Id é gerado pelo banco no Commit
     public async Task Add(Billing billing)
     {
         await _dbContext.Billing.AddAsync(billing);
     }
 
+    // Marca o faturamento para exclusão; devolve false quando o id não existe
     public async Task<bool> Delete(long id)
     {
         var result = await _dbContext.Billing.FirstOrDefaultAsync(billing => billing.Id == id);
@@ -29,17 +37,18 @@ internal class BillingRepository
             return false;
         }
 
-        _dbContext.Billing.Remove(result); 
+        _dbContext.Billing.Remove(result);
 
         return true;
     }
 
-    // A correção direta do seu erro está aqui: agora retorna List<Billing>
+    // Todos os faturamentos; AsNoTracking deixa a leitura mais leve
     public async Task<List<Billing>> GetAll()
     {
         return await _dbContext.Billing.AsNoTracking().ToListAsync();
     }
 
+    // Listagem com filtros, ordenação e paginação
     public async Task<PagedResult<Billing>> Filter(BillingFilter filter)
     {
         var query = ApplyFilters(_dbContext.Billing.AsNoTracking(), filter);
@@ -47,7 +56,7 @@ internal class BillingRepository
         // Total antes de paginar, para o cliente saber quantas páginas existem
         var totalItems = await query.CountAsync();
 
-        // Paginação
+        // Paginação: pula as páginas anteriores e pega só a página pedida
         var items = await ApplyOrdering(query, filter)
             .Skip((filter.Page - 1) * filter.PageSize)
             .Take(filter.PageSize)
@@ -94,7 +103,7 @@ internal class BillingRepository
             : ordered.ThenBy(b => b.Id);
     }
 
-    // Corrigido para retornar Billing?
+    // GET por id: só leitura, sem rastreamento; devolve null quando não existe
     async Task<Billing?> IBillingReadOnlyRepository.GetById(long id)
     {
         return await _dbContext.Billing.AsNoTracking().FirstOrDefaultAsync(billing => billing.Id == id);
@@ -106,26 +115,28 @@ internal class BillingRepository
         return await _dbContext.Billing.FirstOrDefaultAsync(billing => billing.Id == id);
     }
 
+    // Marca a entidade como alterada; a gravação acontece no Commit
     public void Update(Billing billing)
     {
         _dbContext.Billing.Update(billing);
     }
 
-public async Task<List<Billing>> FilterByMonth(DateOnly date)
-{
-    // Criando o primeiro dia do mês como DateOnly
-    var startDate = new DateOnly(year: date.Year, month: date.Month, day: 1);
-    
-    // Descobrindo o último dia do mês e criando a data final como DateOnly
-    var daysInMonth = DateTime.DaysInMonth(year: date.Year, month: date.Month);
-    var endDate = new DateOnly(year: date.Year, month: date.Month, day: daysInMonth);
+    // Faturamentos do mês inteiro da data informada (qualquer dia do mês serve),
+    // ordenados por data e barbeiro. Usado nos relatórios em Excel e PDF.
+    public async Task<List<Billing>> FilterByMonth(DateOnly date)
+    {
+        // Primeiro e último dia do mês
+        var startDate = new DateOnly(year: date.Year, month: date.Month, day: 1);
 
-    return await _dbContext
-        .Billing 
-        .AsNoTracking()
-        .Where(billing => billing.Date >= startDate && billing.Date <= endDate)
-        .OrderBy(billing => billing.Date)
-        .ThenBy(billing => billing.BarberName) // Se a entidade usar "ServiceName", altere aqui
-        .ToListAsync();
-}
+        var daysInMonth = DateTime.DaysInMonth(year: date.Year, month: date.Month);
+        var endDate = new DateOnly(year: date.Year, month: date.Month, day: daysInMonth);
+
+        return await _dbContext
+            .Billing
+            .AsNoTracking()
+            .Where(billing => billing.Date >= startDate && billing.Date <= endDate)
+            .OrderBy(billing => billing.Date)
+            .ThenBy(billing => billing.BarberName)
+            .ToListAsync();
+    }
 }

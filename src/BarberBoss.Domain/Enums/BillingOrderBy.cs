@@ -1,5 +1,6 @@
 namespace BarberBoss.Domain.Enums;
 
+/// <summary>Campo usado para ordenar a listagem de faturamentos.</summary>
 public enum BillingOrderBy
 {
   Date = 0,

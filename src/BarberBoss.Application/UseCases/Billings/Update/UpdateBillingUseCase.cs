@@ -8,6 +8,10 @@ using BarberBoss.Exception.ExceptionsBase;
 
 namespace BarberBoss.Application.UseCases.Billings.Update;
 
+/// <summary>
+/// Atualiza um faturamento existente: valida o request, confere se o id existe,
+/// copia os novos dados, registra a data de alteração e devolve o registro atualizado.
+/// </summary>
 public class UpdateBillingUseCase : IUpdateBillingUseCase
 {
     private readonly IBillingUpdateOnlyRepository _repository;
@@ -42,11 +46,12 @@ public class UpdateBillingUseCase : IUpdateBillingUseCase
         return _mapper.Map<ResponseBillingJson>(billing);
     }
 
+    // Mesmas regras do cadastro (BillingValidator), com todas as mensagens de erro
     private static void Validate(RequestBillingJson request)
     {
         var result = new BillingValidator().Validate(request);
 
-        if (result.IsValid is false)
+        if (!result.IsValid)
         {
             var errorMessages = result.Errors.Select(error => error.ErrorMessage).ToList();
 

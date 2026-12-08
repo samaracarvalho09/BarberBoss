@@ -562,7 +562,7 @@ return true;</pre>
         <tr><td>Como sabe que não existe</td><td><code>GetById</code> devolve <code>null</code></td><td><code>Delete</code> devolve <code>false</code></td></tr>
         <tr><td>AutoMapper</td><td>Sim</td><td>Não</td></tr>
         <tr><td>No banco</td><td><code>SELECT</code> e depois <code>UPDATE</code></td><td><code>SELECT</code> e depois <code>DELETE</code></td></tr>
-        <tr><td>Resposta</td><td>204 No Content</td><td>204 No Content</td></tr>
+        <tr><td>Resposta</td><td>200 OK, com o faturamento atualizado</td><td>204 No Content, sem corpo</td></tr>
       </tbody>
     </table>
   </div>

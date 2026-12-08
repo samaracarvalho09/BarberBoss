@@ -1,5 +1,6 @@
 namespace BarberBoss.Communication.Enums;
 
+/// <summary>Campo de ordenação aceito na listagem (espelho do enum do Domain).</summary>
 public enum BillingOrderBy
 {
   Date = 0,

@@ -9,10 +9,16 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace BarberBoss.Api.Controllers;
 
+/// <summary>
+/// Endpoints de faturamento (CRUD). O controller só recebe a requisição,
+/// chama o use case e escolhe o status HTTP; regras e validações ficam
+/// na Application, e os erros viram resposta no ExceptionFilter.
+/// </summary>
 [ApiController]
 [Route("api/[controller]")]
 public class BillingController : ControllerBase
 {
+    // Cadastra um faturamento: 201 com o registro criado, ou 400 se os dados forem inválidos
     [HttpPost]
     [ProducesResponseType(typeof(ResponseRegisteredBillingJson), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ResponseErrorJson), StatusCodes.Status400BadRequest)]
@@ -26,6 +32,8 @@ public class BillingController : ControllerBase
         return CreatedAtAction(nameof(GetBillingById), new { id = response.Id }, response);
     }
 
+    // Lista com filtros e paginação: 200 com a página, 204 se nada for encontrado,
+    // 400 se os filtros forem inválidos
     [HttpGet]
     [ProducesResponseType(typeof(ResponseBillingsJson), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
@@ -44,6 +52,7 @@ public class BillingController : ControllerBase
         return Ok(response);
     }
 
+    // Busca por id: 200 com o faturamento ou 404 se não existir
     [HttpGet]
     [Route("{id}")]
     [ProducesResponseType(typeof(ResponseBillingJson), StatusCodes.Status200OK)]
@@ -59,6 +68,7 @@ public class BillingController : ControllerBase
         return Ok(response);
     }
 
+    // Atualiza por id: 200 com o registro atualizado, 400 (dados inválidos) ou 404
     [HttpPut]
     [Route("{id}")]
     [ProducesResponseType(typeof(ResponseBillingJson), StatusCodes.Status200OK)]
@@ -74,6 +84,7 @@ public class BillingController : ControllerBase
         return Ok(response);
     }
 
+    // Exclui por id: 204 sem corpo ou 404 se não existir
     [HttpDelete]
     [Route("{id}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]

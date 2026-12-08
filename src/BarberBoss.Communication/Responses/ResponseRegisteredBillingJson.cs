@@ -2,6 +2,7 @@ using BarberBoss.Communication.Enums;
 
 namespace BarberBoss.Communication.Responses;
 
+/// <summary>Faturamento recém-criado, devolvido no POST (201) junto com o Id gerado.</summary>
 public class ResponseRegisteredBillingJson
 {
   public long Id { get; set; }

@@ -188,7 +188,7 @@ ul.plain { margin: 0; padding-left: 20px; max-width: 68ch; display: flex; flex-d
 
 <figure>
   <div class="diagram">
-  <svg viewBox="0 0 780 810" role="img" aria-label="Fluxo do PUT: o pedido sai do Swagger, passa pelo BillingController e pelo UpdateBillingUseCase. O caso de uso valida o pedido e busca o faturamento pelo repositório, que faz um SELECT e devolve o registro encontrado. Depois o caso de uso copia os dados novos com o AutoMapper, marca como alterado e confirma com o UnitOfWork, que só então grava um UPDATE na tabela Billing. A resposta 204 volta ao Swagger. Se o pedido é inválido, o caso de uso lança ErrorOnValidationException; se o id não existe, lança NotFoundException. As duas sobem até o controller e viram as respostas 400 e 404.">
+  <svg viewBox="0 0 780 810" role="img" aria-label="Fluxo do PUT: o pedido sai do Swagger, passa pelo BillingController e pelo UpdateBillingUseCase. O caso de uso valida o pedido e busca o faturamento pelo repositório, que faz um SELECT e devolve o registro encontrado. Depois o caso de uso copia os dados novos com o AutoMapper, marca como alterado e confirma com o UnitOfWork, que só então grava um UPDATE na tabela Billing. O caso de uso devolve o faturamento atualizado e a resposta 200 volta ao Swagger, com ele no corpo. Se o pedido é inválido, o caso de uso lança ErrorOnValidationException; se o id não existe, lança NotFoundException. As duas sobem até o controller e viram as respostas 400 e 404.">
     <defs>
       <marker id="h-req" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="head-req"/></marker>
       <marker id="h-ret" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="head-ret"/></marker>
@@ -319,10 +319,10 @@ ul.plain { margin: 0; padding-left: 20px; max-width: 68ch; display: flex; flex-d
     <text class="lbl" x="622" y="408">Commit()</text>
 
     <circle class="badge-ret" cx="380" cy="215" r="10"/><text class="badge-n" x="380" y="219" text-anchor="middle">7</text>
-    <text class="lbl" x="396" y="219">sem erro</text>
+    <text class="lbl" x="396" y="219">billing atualizado</text>
 
     <circle class="badge-ret" cx="380" cy="97" r="10"/><text class="badge-n" x="380" y="101" text-anchor="middle">7</text>
-    <text class="lbl" x="396" y="101">204</text>
+    <text class="lbl" x="396" y="101">200</text>
 
     <circle class="badge-warn" cx="520" cy="312" r="10"/><text class="badge-n" x="520" y="316" text-anchor="middle">!</text>
     <text class="lbl warn" x="620" y="143" text-anchor="middle">o erro sobe</text>
@@ -429,11 +429,12 @@ billing.UpdatedAt = DateTime.UtcNow;</pre>
     <li class="step">
       <span class="num ret">7</span>
       <div class="step-body">
-        <h3>O controller responde 204</h3>
+        <h3>O controller responde 200 com o faturamento</h3>
         <span class="where mono">BillingController.cs</span>
-        <p>O caso de uso não devolve nada, porque quem chamou já sabe como o registro ficou: foi ele que mandou os dados. Por isso a resposta é <strong>204 No Content</strong>, que significa "deu certo, e não há nada para mostrar".</p>
-        <pre>return NoContent();</pre>
-        <p class="analogia">Na barbearia: a recepcionista volta ao balcão e diz só "pronto, corrigido".</p>
+        <p>Depois de gravar, o caso de uso converte a entidade em <code>ResponseBillingJson</code> com o AutoMapper e a devolve ao controller. A resposta é <strong>200 OK</strong> com o faturamento como ficou no banco, incluindo o <code>id</code>, o <code>createdAt</code> original e o <code>updatedAt</code> recém-preenchido. Assim quem chamou confirma o resultado sem precisar fazer outro GET.</p>
+        <pre>return _mapper.Map&lt;ResponseBillingJson&gt;(billing);   // no caso de uso
+return Ok(response);                                  // no controller</pre>
+        <p class="analogia">Na barbearia: a recepcionista volta ao balcão com a ficha corrigida na mão e mostra como ela ficou.</p>
       </div>
     </li>
     <li class="step">
@@ -465,7 +466,7 @@ billing.UpdatedAt = DateTime.UtcNow;</pre>
   <p>O diagrama de cima mostra o <strong>caminho</strong> de um pedido. Este mostra os <strong>arquivos</strong>: cada seta sai de quem precisa conhecer o outro para funcionar.</p>
   <figure>
     <div class="diagram">
-    <svg viewBox="0 0 900 790" role="img" aria-label="Mapa de dependências da rota de atualização. O BillingController usa IUpdateBillingUseCase, RequestBillingJson e ResponseErrorJson. UpdateBillingUseCase implementa IUpdateBillingUseCase e usa RequestBillingJson, IMapper, BillingValidator, NotFoundException, ErrorOnValidationException, ResourceErrorMessages, IBillingUpdateOnlyRepository e IUnitOfWork. BillingRepository implementa IBillingUpdateOnlyRepository, UnitOfWork implementa IUnitOfWork, e ambos usam o BarberBossDbContext. O DependencyInjectionExtension da Application registra a dupla do caso de uso, e o da Infrastructure registra a dupla do repositório.">
+    <svg viewBox="0 0 900 790" role="img" aria-label="Mapa de dependências da rota de atualização. O BillingController usa IUpdateBillingUseCase, RequestBillingJson, ResponseBillingJson e ResponseErrorJson. UpdateBillingUseCase implementa IUpdateBillingUseCase e usa RequestBillingJson, ResponseBillingJson, IMapper, BillingValidator, NotFoundException, ErrorOnValidationException, ResourceErrorMessages, IBillingUpdateOnlyRepository e IUnitOfWork. BillingRepository implementa IBillingUpdateOnlyRepository, UnitOfWork implementa IUnitOfWork, e ambos usam o BarberBossDbContext. O DependencyInjectionExtension da Application registra a dupla do caso de uso, e o da Infrastructure registra a dupla do repositório.">
       <defs>
         <marker id="h-use" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="head-use"/></marker>
         <marker id="h-impl" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M1 1 L11 6 L1 11 z" class="head-impl"/></marker>
@@ -500,8 +501,10 @@ billing.UpdatedAt = DateTime.UtcNow;</pre>
       <!-- Communication -->
       <rect class="box" x="170" y="125" width="200" height="50" rx="6"/>
       <text class="name" x="270" y="155" text-anchor="middle">RequestBillingJson</text>
-      <rect class="box" x="600" y="125" width="200" height="50" rx="6"/>
-      <text class="name" x="700" y="155" text-anchor="middle">ResponseErrorJson</text>
+      <rect class="box" x="470" y="125" width="200" height="50" rx="6"/>
+      <text class="name" x="570" y="155" text-anchor="middle">ResponseBillingJson</text>
+      <rect class="box" x="690" y="125" width="195" height="50" rx="6"/>
+      <text class="name" x="787" y="155" text-anchor="middle">ResponseErrorJson</text>
 
       <!-- Application -->
       <rect class="box contract" x="330" y="225" width="220" height="50" rx="6"/>
@@ -544,7 +547,9 @@ billing.UpdatedAt = DateTime.UtcNow;</pre>
       <!-- usa -->
       <line class="dep-use" x1="440" y1="75" x2="440" y2="224" marker-end="url(#h-use)"/>
       <line class="dep-use" x1="370" y1="75" x2="300" y2="124" marker-end="url(#h-use)"/>
-      <line class="dep-use" x1="550" y1="60" x2="660" y2="124" marker-end="url(#h-use)"/>
+      <line class="dep-use" x1="530" y1="75" x2="560" y2="124" marker-end="url(#h-use)"/>
+      <line class="dep-use" x1="550" y1="55" x2="770" y2="124" marker-end="url(#h-use)"/>
+      <polyline class="dep-use" points="545,325 562,300 562,176" marker-end="url(#h-use)"/>
       <line class="dep-use" x1="370" y1="225" x2="330" y2="176" marker-end="url(#h-use)"/>
       <polyline class="dep-use" points="340,325 320,300 320,190 250,176" marker-end="url(#h-use)"/>
       <line class="dep-use" x1="330" y1="337" x2="306" y2="337" marker-end="url(#h-use)"/>
@@ -611,7 +616,7 @@ billing.UpdatedAt = DateTime.UtcNow;</pre>
         <tr><td>AutoMapper</td><td>Cria um <code>Billing</code> novo</td><td>Escreve por cima do <code>Billing</code> encontrado</td></tr>
         <tr><td>Repositório</td><td><code>Add</code></td><td><code>GetById</code> e <code>Update</code></td></tr>
         <tr><td>No banco</td><td><code>INSERT</code></td><td><code>SELECT</code> e depois <code>UPDATE</code></td></tr>
-        <tr><td>Resposta</td><td>201 Created, com corpo</td><td>204 No Content, sem corpo</td></tr>
+        <tr><td>Resposta</td><td>201 Created, com corpo</td><td>200 OK, com o faturamento atualizado</td></tr>
         <tr><td>Erros possíveis</td><td>400</td><td>400 e 404</td></tr>
       </tbody>
     </table>
